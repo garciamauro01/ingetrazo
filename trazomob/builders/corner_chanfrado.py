@@ -297,7 +297,7 @@ class CornerChanfradoMixin:
         ops_mont_esq: list[dict[str, Any]] = []
         ops_mont_dir: list[dict[str, Any]] = []
         if gerar_furacao:
-            from ..production.machining import make_hinge_cup_holes, make_hinge_plate_holes
+            from ..domain.machining import make_hinge_cup_holes, make_hinge_plate_holes
             # Se for 1 porta esquerda: calços no montante esquerdo
             # Se for 1 porta direita: calços no montante direito
             # Se forem 2 portas: calços em ambos os montantes (esquerda no esq, direita no dir)

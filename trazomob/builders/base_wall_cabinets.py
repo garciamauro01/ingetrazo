@@ -209,7 +209,7 @@ class BalcaoAereoBuilder(AereosNichosMixin, BalcoesEspeciaisMixin):
         alturas_calcos_dir_mm = []
         calcos_z: list[float] = []
         if n_portas > 0:
-            from ..production.machining import make_hinge_cup_holes
+            from ..domain.machining import make_hinge_cup_holes
             recuo_topo_val = (recuo_porta_topo_mm / 1000.0) if travessa_frontal_em_pe else 0.0
             alt_porta_val = max(0.05, altura_cx_val - recuo_topo_val - 0.006)
             alt_porta_mm = alt_porta_val * 1000.0
@@ -301,7 +301,7 @@ class BalcaoAereoBuilder(AereosNichosMixin, BalcoesEspeciaisMixin):
 
             div_ops: list[dict[str, Any]] = []
             if gerar_furacao:
-                from ..production.machining import (
+                from ..domain.machining import (
                     make_hinge_plate_holes,
                     make_shelf_side_holes,
                 )
@@ -704,7 +704,7 @@ class BalcaoAereoBuilder(AereosNichosMixin, BalcoesEspeciaisMixin):
         y_rear_door = oy + P
 
         from ..builders.cabinet_caixa import CaixaMixin
-        from ..production.machining import make_hinge_cup_holes
+        from ..domain.machining import make_hinge_cup_holes
         for i in range(n_p_rear):
             side = door_sides_r[i] if i < len(door_sides_r) else "left"
             lado_txt = "Dir" if side == "right" else "Esq"
@@ -1006,7 +1006,7 @@ class BalcaoAereoBuilder(AereosNichosMixin, BalcoesEspeciaisMixin):
             sides_list = [single_side, "left", "right"] if gav_direita else ["left", "right", single_side]
 
         if num_p > 0:
-            from ..production.machining import make_hinge_cup_holes
+            from ..domain.machining import make_hinge_cup_holes
             recuo_topo_val = (recuo_porta_topo_mm / 1000.0) if travessa_frontal_em_pe else 0.0
             alt_porta_val = max(0.05, altura_caixa_pre - recuo_topo_val - 0.006)
             alt_porta_mm = alt_porta_val * 1000.0
@@ -1069,7 +1069,7 @@ class BalcaoAereoBuilder(AereosNichosMixin, BalcoesEspeciaisMixin):
         calcos_z_div = [z - desloc_z_div_mm for z in calcos_z]
         div_ops_main: list[dict[str, Any]] = []
         if gerar_furacao:
-            from ..production.machining import (
+            from ..domain.machining import (
                 make_hinge_plate_holes,
                 make_shelf_side_holes,
             )
@@ -1163,7 +1163,7 @@ class BalcaoAereoBuilder(AereosNichosMixin, BalcoesEspeciaisMixin):
             calcos_z_div = [z - desloc_z_div_mm for z in calcos_z]
             div_ops: list[dict[str, Any]] = []
             if gerar_furacao:
-                from ..production.machining import (
+                from ..domain.machining import (
                     make_hinge_plate_holes,
                     make_shelf_side_holes,
                 )
@@ -1797,7 +1797,7 @@ class BalcaoAereoBuilder(AereosNichosMixin, BalcoesEspeciaisMixin):
                 door_sides = ["right" if i % 2 == 0 else "left" for i in range(n_portas)]
 
             if n_portas > 0:
-                from ..production.machining import make_hinge_cup_holes
+                from ..domain.machining import make_hinge_cup_holes
                 alt_porta_mm = max(50.0, (alt_vao_portas - 0.006) * 1000.0)
                 ops_cup = make_hinge_cup_holes(alt_porta_mm)
                 calcos_z = [3.0 + o.y for o in ops_cup if "caneco" in o.descricao.lower()]

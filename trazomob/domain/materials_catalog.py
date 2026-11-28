@@ -6,6 +6,17 @@ from __future__ import annotations
 from .materials_registry import MaterialsRegistry
 
 
+def detect_grain_orientation(
+    material_name: str,
+    piece_name: str = "",
+    dims_sorted: tuple[float, float, float] | None = None,
+) -> bool:
+    """True se o material permite giro no corte; consulta apenas o MaterialsRegistry."""
+    if isinstance(material_name, dict):
+        material_name = material_name.get("nome") or material_name.get("material") or ""
+    return MaterialsRegistry.get_instance().allows_rotation(str(material_name or ""))
+
+
 # Obtém a lista dinâmica a partir do registro oficial de materiais
 def get_available_mdf_materials() -> list[str]:
     """Retorna a lista de padrões de chapas derivadas de madeira (MDF, MDP, Compensados, Virola) cadastradas."""

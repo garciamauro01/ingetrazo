@@ -322,7 +322,7 @@ class CantoEspecialBuilder(CornerChanfradoMixin):
         # Usinagens de junção
         ops_lat = []
         if gerar_furacao:
-            from ..production.machining import make_cabinet_joint_holes
+            from ..domain.machining import make_cabinet_joint_holes
             usar_mini = ("minifix" in str(dispositivo_fixacao).lower())
             ops_lat.extend([
                 o.to_dict() for o in make_cabinet_joint_holes(

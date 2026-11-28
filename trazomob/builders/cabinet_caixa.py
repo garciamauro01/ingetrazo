@@ -146,7 +146,7 @@ class CaixaMixin:
         if operacoes is not None:
             ops = list(operacoes)
         elif gerar_furacao:
-            from ..production.machining import make_shelf_joint_holes
+            from ..domain.machining import make_shelf_joint_holes
             ops_esq, ops_dir = make_shelf_joint_holes(
                 prof_prateleira_mm=prof_prat_mm,
                 afastamento_mm=afastamento_mm,
@@ -405,7 +405,7 @@ class CaixaMixin:
         """
         ops_list: list[dict[str, Any]] = list(operacoes) if operacoes else []
         if cavilha_topo_superior or cavilha_topo_inferior:
-            from ..production.machining import make_vertical_divider_joint_holes
+            from ..domain.machining import make_vertical_divider_joint_holes
             prof_div_mm = abs(size[1]) * 1000.0
             esp_div_mm = abs(size[0]) * 1000.0
             div_ops = make_vertical_divider_joint_holes(
@@ -557,7 +557,7 @@ class CaixaMixin:
         """
         ops = list(operacoes) if operacoes is not None else []
         if gerar_furacao and not ops:
-            from ..production.machining import make_hinge_cup_holes
+            from ..domain.machining import make_hinge_cup_holes
             alt_porta_mm = size[2] * 1000.0
             larg_porta_mm = size[0] * 1000.0
             ops = [o.to_dict() for o in make_hinge_cup_holes(
@@ -623,7 +623,7 @@ class CaixaMixin:
         """Universal canonical object: Right Hinged Door (hinges on the right, handle on the left)."""
         ops = list(operacoes) if operacoes is not None else []
         if gerar_furacao and not ops:
-            from ..production.machining import make_hinge_cup_holes
+            from ..domain.machining import make_hinge_cup_holes
             alt_porta_mm = size[2] * 1000.0
             larg_porta_mm = size[0] * 1000.0
             ops = [o.to_dict() for o in make_hinge_cup_holes(
@@ -947,7 +947,7 @@ class CaixaMixin:
         eff_tipo_fundo = "sem_fundo" if not tem_fundo else tipo_fundo
 
         if gerar_furacao:
-            from ..production.machining import (
+            from ..domain.machining import (
                 make_back_panel_groove,
                 make_cabinet_joint_holes,
                 make_horizontal_board_edge_holes,
@@ -990,7 +990,7 @@ class CaixaMixin:
             # matching holes on the upper face of the base (Ø8 x 11mm),
             # aligned with the holes on the bottom end of each divider.
             if divisorias_x_mm:
-                from ..production.machining import make_vertical_divider_joint_holes
+                from ..domain.machining import make_vertical_divider_joint_holes
                 prof_div_mm = float(divisorias_prof_mm or (prof_mm - recuo_fundo_mm))
                 esp_div_mm = float(divisorias_esp_mm or esp_mm)
                 prof_furo_base_mm = min(11.0, max(4.0, float(esp_mm) - 2.0))
@@ -1087,7 +1087,7 @@ class CaixaMixin:
 
             # 4. Dowel drilling for internal shelves transferred to the inner faces of the sides
             if alturas_prateleiras_mm:
-                from ..production.machining import make_shelf_side_holes
+                from ..domain.machining import make_shelf_side_holes
                 prof_p_mm = prof_prateleira_mm if prof_prateleira_mm is not None else (prof_mm - recuo_canal_efetivo_mm - 20.0)
                 for alt_p_z in alturas_prateleiras_mm:
                     ops_prat_lat = make_shelf_side_holes(
@@ -1104,7 +1104,7 @@ class CaixaMixin:
         ops_trav_f = []
         ops_trav_t = []
         if tipo_topo != "fechado" and gerar_furacao:
-            from ..production.machining import MachiningOp, make_stretcher_joint_holes
+            from ..domain.machining import MachiningOp, make_stretcher_joint_holes
             larg_trav_f_mm = (LTF * 1000.0) if not travessa_frontal_em_pe else (E_trav * 1000.0)
             larg_trav_t_mm = (LTT * 1000.0) if not travessa_traseira_em_pe else (E_trav * 1000.0)
             compr_trav_mm = largura_interna * 1000.0
@@ -1228,7 +1228,7 @@ class CaixaMixin:
         ops_lateral_esq = list(ops_lateral)
         ops_lateral_dir = list(ops_lateral)
         if gerar_furacao:
-            from ..production.machining import make_hinge_plate_holes
+            from ..domain.machining import make_hinge_plate_holes
             if alturas_calcos_esq_mm:
                 ops_h_esq = make_hinge_plate_holes(
                     posicoes_y_mm=alturas_calcos_esq_mm,

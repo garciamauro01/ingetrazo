@@ -141,7 +141,7 @@ class ArmarioBuilder(WardrobesSlidingMixin):
         alturas_calcos_esq_mm = []
         alturas_calcos_dir_mm = []
         if num_portas > 0:
-            from ..production.machining import make_hinge_cup_holes
+            from ..domain.machining import make_hinge_cup_holes
             alt_porta_val = altura_cx_val - 0.006
             alt_porta_mm = alt_porta_val * 1000.0
             ops_cup = make_hinge_cup_holes(alt_porta_mm)
@@ -452,7 +452,7 @@ class ArmarioBuilder(WardrobesSlidingMixin):
         alturas_calcos_esq_mm = []
         alturas_calcos_dir_mm = []
         if num_portas > 0:
-            from ..production.machining import make_hinge_cup_holes
+            from ..domain.machining import make_hinge_cup_holes
             alt_porta_val = altura_cx_val - 0.006
             alt_porta_mm = alt_porta_val * 1000.0
             ops_cup = make_hinge_cup_holes(alt_porta_mm)
@@ -831,7 +831,7 @@ class ArmarioBuilder(WardrobesSlidingMixin):
         lado_str = str(lado_abertura_porta or "esquerda").strip().lower()
         default_side = "right" if lado_str.startswith(("dir", "right")) else "left"
 
-        from ..production.machining import make_hinge_cup_holes
+        from ..domain.machining import make_hinge_cup_holes
         folga_f_mm = FrentesKitBuilder.resolve_folga_mm(mat_ctx=mat_ctx)
         alt_porta_mm = max(100.0, (altura_mm - rodape_mm) - (2.0 * folga_f_mm))
         ops_cup = make_hinge_cup_holes(alt_porta_mm)

@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .machining import MachiningOp
+from ..domain.machining import MachiningOp
 from .optimizer import CutPiece, CutSheet
 
 

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..domain.materials_catalog import detect_grain_orientation
+
 
 def _get_entity_bbox(entity, xform=None):
     positions = []
@@ -40,22 +42,6 @@ def _ambiente_da_peca(g) -> tuple[str | None, str | None]:
     amb = ext.get("ambiente") or wall.get("ambiente")
     pav = ext.get("pavimento") or wall.get("pavimento")
     return amb, pav
-
-
-def detect_grain_orientation(
-    material_name: str,
-    piece_name: str = "",
-    dims_sorted: tuple[float, float, float] | None = None,
-) -> bool:
-    """Retorna True se o material explicitamente permite giro no corte (ignora veio).
-
-    Consulta a definição técnica do material no MaterialsRegistry,
-    sem inferência por nome ou string.
-    """
-    if isinstance(material_name, dict):
-        material_name = material_name.get("nome") or material_name.get("material") or ""
-    from ..domain.materials_registry import MaterialsRegistry
-    return MaterialsRegistry.get_instance().allows_rotation(str(material_name or ""))
 
 
 def calculate_cut_dimensions(

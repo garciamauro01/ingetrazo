@@ -13,6 +13,7 @@ from core.mesh import Mesh
 
 from .chapa_builder import build_chapa
 from .chapa_spec import ChapaSpec, PapelChapa
+from .machining_mesh import _render_machining_holes_in_mesh
 
 logger = logging.getLogger("trazomob.cabinet_module_group")
 
@@ -133,7 +134,7 @@ class ModuleGroupMixin:
                 "mat_ctx": mat_ctx,
             }
             pieces, module_name = builder_fn(cls, params, ctx)
-            from ..production.joint_resolver import JointResolver
+            from ..domain.joint_resolver import JointResolver
             JointResolver.resolve_module_joints(
                 pieces=pieces,
                 dispositivo_fixacao=str(params.get("dispositivo_fixacao", "minifix_cavilha")),
@@ -144,6 +145,7 @@ class ModuleGroupMixin:
                 afastamento_fixacao_traseiro_mm=ctx["afastamento_fixacao_traseiro_mm"],
                 afastamento_cavilha_frontal_mm=ctx["afastamento_cavilha_frontal_mm"],
                 afastamento_cavilha_traseiro_mm=ctx["afastamento_cavilha_traseiro_mm"],
+                render_ops=_render_machining_holes_in_mesh,
             )
         elif any(str(tipo).startswith(prefix) for prefix in ("porta_", "janela_")):
             r_z = float(params.get("rot_z", params.get("rotacao", 0.0)) or 0.0)

@@ -108,9 +108,12 @@ IngeTrazo quando o diretório do plugin está no caminho de importação do Pyth
 | `migration.py` | Compatibilidade retroativa e auto-migração de metadados; a conversão de luzes é injetada por `render.lighting.migrate_legacy_lights`. |
 | `board_geometry.py` | Primitiva de chapa simples para entidades do domínio (aramados, pontos MEP), sem depender de `builders/`. |
 | `bounds.py` | AABB global e projeções compartilhadas; `interaction/align_tools` e `interaction/magnetic_drag` reexportam estas funções. |
+| `machining.py` | Modelos puros de furação/usinagem (caneco, minifix, cavilha, rasgo de fundo, sistema 32); `production/machining.py` reexporta. |
+| `joint_resolver.py` | Detecção de contatos e sincronização de usinagens de junta; a renderização da malha é injetada pelo chamador. |
 
-Regra: `domain/` não importa `ui/`, `builders/`, `wall/`, `interaction/` nem
-`render/`. Dependências de `core/` e da camada `integrations/` são permitidas.
+Regra: `domain/` não importa `ui/`, `builders/`, `wall/`, `interaction/`,
+`render/` nem `production/`. Dependências de `core/` e da camada
+`integrations/` são permitidas. `builders/` não importa `production/`.
 
 ## Builders e o Registry Pattern
 
@@ -232,8 +235,8 @@ Diálogos e apoio: `pricing_dialog.py`, `proposal_dialog.py`,
 | Módulo | Responsabilidade |
 | --- | --- |
 | `parts.py` | Extrai e agrupa peças da cena; carrega `operacoes`, `_module_key`, `module_hardware`, `ambiente` e `pavimento`. |
-| `machining.py` | Modelos de furação/usinagem (caneco, minifix, cavilha, rasgo de fundo, sistema 32). |
-| `joint_resolver.py` | Detecta encontros entre peças e sincroniza as usinagens de junta. |
+| `machining.py` | Shim de compatibilidade; implementação em `domain/machining.py`. |
+| `joint_resolver.py` | Shim que injeta o renderizador de malha; implementação em `domain/joint_resolver.py`. |
 | `optimizer.py` | Nesting 2D (guilhotina/best-fit), kerf, refilo e sentido do veio; expõe `resumo_aproveitamento` (aproveitamento e sobras por material e totais). |
 | `cut_plan_viewer.py` | Visualizador 2D interativo do plano de corte, com aproveitamento e sobras. |
 | `labels.py` | Etiquetas técnicas prontas para impressão. |
@@ -390,6 +393,15 @@ a API pública:
 - este documento passou a descrever os módulos reais de `integrations/` e o
   tamanho atual da suíte de testes.
 
+### Fase 6 — Builders fora de `production/` (concluída)
+
+- `production/machining.py` e `production/joint_resolver.py` passaram a ser
+  shims de compatibilidade; as implementações vivem em `domain/`;
+- `builders/` importa modelos de usinagem e resolução de juntas de `domain/`,
+  injetando em `JointResolver` o renderizador de furações de `machining_mesh.py`;
+- `detect_grain_orientation` passou para `domain/materials_catalog.py`;
+- teste de fronteira garante que `builders/` não importa `production/`.
+
 ## Regras para novas contribuições
 
 1. Não criar novos módulos Python na raiz, exceto `__init__.py` e os helpers de
@@ -401,7 +413,8 @@ a API pública:
    Não adicionar lógica neles.
 5. Preservar a API pública exportada por `__init__.py`.
 6. Manter `domain/` independente de `ui/`, `builders/`, `wall/`,
-   `interaction/` e `render/`.
+   `interaction/`, `render/` e `production/`; `builders/` não importa
+   `production/`.
 7. Incluir o cabeçalho SPDX/copyright em todo arquivo Python novo.
 8. Não adicionar dependências externas para Code 128/QR: usar `production/barcode.py`
    e `production/qr.py`.

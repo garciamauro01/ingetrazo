@@ -104,7 +104,7 @@ class AereosNichosMixin:
         alturas_calcos_dir_mm = []
         calcos_z: list[float] = []
         if n_portas > 0:
-            from ..production.machining import make_hinge_cup_holes
+            from ..domain.machining import make_hinge_cup_holes
             alt_porta_val = max(0.05, A_val - 0.006)
             alt_porta_mm = alt_porta_val * 1000.0
             ops_cup = make_hinge_cup_holes(alt_porta_mm)
@@ -189,7 +189,7 @@ class AereosNichosMixin:
 
             div_ops: list[dict[str, Any]] = []
             if gerar_furacao:
-                from ..production.machining import (
+                from ..domain.machining import (
                     make_hinge_plate_holes,
                     make_shelf_side_holes,
                 )
@@ -409,7 +409,7 @@ class AereosNichosMixin:
 
             div_ops = []
             if gerar_furacao:
-                from ..production.machining import (
+                from ..domain.machining import (
                     make_shelf_side_holes,
                     make_vertical_divider_joint_holes,
                 )

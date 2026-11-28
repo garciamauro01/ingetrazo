@@ -19,7 +19,7 @@ from core.group import Group
 
 from ..builders.chapa_builder import build_chapa_mm
 from ..builders.chapa_spec import ChapaSpec, ModuloMaterialContext, PapelChapa
-from ..production.machining import MachiningOp
+from ..domain.machining import MachiningOp
 
 
 def _board_spec(

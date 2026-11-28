@@ -1060,7 +1060,7 @@ def create_board_group(
     larg_mm = round(dims_mm[1], 1)
     comp_mm = round(dims_mm[2], 1)
 
-    from ..production.parts import detect_grain_orientation
+    from ..domain.materials_catalog import detect_grain_orientation
 
     meta = {
         "nome": name,
