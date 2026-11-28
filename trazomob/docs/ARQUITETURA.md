@@ -40,7 +40,7 @@ testes.
 | `__init__.py` | Fachada pública: API, ferramentas descobertas pelo host e `setup`. |
 | `bootstrap.py` | Instalação no host (painel, toolbar, outliner, overlay, menus). |
 | `context_menu.py` | Menu de contexto do viewport. |
-| `domain/` | Catálogo, geometria paramétrica, metadados, preferências, ambientes, ferragens e i18n. Sem dependência de UI. |
+| `domain/` | Catálogo, geometria paramétrica, limites AABB, chapas simples, metadados, preferências, ambientes, ferragens e i18n. Sem dependência de `ui/`, `builders/`, `wall/`, `interaction/` nem `render/`. |
 | `builders/` | Construção das malhas e peças dos módulos, esquadrias, chapas e ferragens 3D. |
 | `wall/` | Paredes 2D/3D, planta baixa, seleção de faces, guias e pintura. |
 | `interaction/` | Ferramentas interativas, arraste magnético, colisão, alinhamento e cinemática de portas/gavetas. |
@@ -105,9 +105,12 @@ IngeTrazo quando o diretório do plugin está no caminho de importação do Pyth
 | `auto_layout.py` | Preenchimento automático de paredes. |
 | `materials_catalog.py` | Catálogo de materiais e texturas de MDF e marmoraria. |
 | `i18n.py` | Tradução do plugin, sincronizada com `core.i18n.current_language()`. |
-| `migration.py` | Compatibilidade retroativa e auto-migração de metadados. |
+| `migration.py` | Compatibilidade retroativa e auto-migração de metadados; a conversão de luzes é injetada por `render.lighting.migrate_legacy_lights`. |
+| `board_geometry.py` | Primitiva de chapa simples para entidades do domínio (aramados, pontos MEP), sem depender de `builders/`. |
+| `bounds.py` | AABB global e projeções compartilhadas; `interaction/align_tools` e `interaction/magnetic_drag` reexportam estas funções. |
 
-Regra: `domain/` não importa `ui/`, `builders/` nem `wall/`.
+Regra: `domain/` não importa `ui/`, `builders/`, `wall/`, `interaction/` nem
+`render/`. Dependências de `core/` e da camada `integrations/` são permitidas.
 
 ## Builders e o Registry Pattern
 
@@ -288,8 +291,13 @@ e ter entrada nos catálogos.
 - `platform.py`: camada anticorrupção. É o **único** lugar onde o plugin toca
   APIs do host que ainda não são públicas (geometria, histórico, viewport,
   `.igz`, catálogo de componentes);
-- `hooks.py`: ganchos de runtime, sempre na ordem API oficial → adaptação →
-  fallback defensivo.
+- `host_calls.py`: pontos de chamada diretos do host first-party (`core.group`,
+  `core.history`, `tools.move`, `tools.scale`, `views.viewport`,
+  `core.render_blender` e `plugins.render_blender`), incluindo a sincronização
+  bidirecional de seleção de luzes;
+- `library_links.py`: reconstrução de vínculos de biblioteca e registro da
+  janela do host para avisos de status;
+- `decor_bake.py`: suporte à decoração e à preparação de cenas para renderização.
 
 ## Qualidade de código e tooling
 
@@ -314,7 +322,7 @@ Todo arquivo Python começa com o cabeçalho
 
 ## Testes e validação
 
-A suíte fica em `tests/` (50 arquivos). A partir da raiz do repositório:
+A suíte do plugin fica em `trazomob/tests/` (86 arquivos `test_*.py`). A partir da raiz do repositório:
 
 ```powershell
 venv\Scripts\python.exe -m pytest trazomob/tests -q --no-header -p no:cacheprovider
@@ -372,6 +380,16 @@ a API pública:
 - Arquivos antigos mantidos como shims de reexportação para preservar imports.
 - `bootstrap.py` e `context_menu.py` separados do `__init__.py`.
 
+### Fase 5 — Fronteiras de domínio (concluída)
+
+- `domain/board_geometry.py` e `domain/bounds.py` eliminam as dependências de
+  `builders/` e `interaction/` em `aramados_catalog`, `mep_points` e
+  `auto_layout`, com reexports preservando a API de `interaction/`;
+- `migrate_legacy_lights` mudou para `render/lighting.py` e é injetado em
+  `domain.migration.migrate_scene_trazomob_entities`;
+- este documento passou a descrever os módulos reais de `integrations/` e o
+  tamanho atual da suíte de testes.
+
 ## Regras para novas contribuições
 
 1. Não criar novos módulos Python na raiz, exceto `__init__.py` e os helpers de
@@ -382,7 +400,8 @@ a API pública:
 4. Shims devem ser mínimos: apenas reexportar a API antiga e declarar `__all__`.
    Não adicionar lógica neles.
 5. Preservar a API pública exportada por `__init__.py`.
-6. Manter `domain/` independente de `ui/`, `builders/`, `wall/` e `render/`.
+6. Manter `domain/` independente de `ui/`, `builders/`, `wall/`,
+   `interaction/` e `render/`.
 7. Incluir o cabeçalho SPDX/copyright em todo arquivo Python novo.
 8. Não adicionar dependências externas para Code 128/QR: usar `production/barcode.py`
    e `production/qr.py`.

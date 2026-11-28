@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 from core.group import Group
-from ..builders.mesh_utils import create_board_group
+
+from .board_geometry import create_simple_board_group
 
 
 @dataclass(frozen=True)
@@ -115,7 +115,7 @@ def build_aramado_group(
     h_m = max(0.08, min(0.35, (altura_mm - 100.0) / 1000.0))
     ox, oy, oz = origin
 
-    grp = create_board_group(
+    grp = create_simple_board_group(
         name=f"Aramado_{spec.id}",
         origin=(ox + 0.02, oy + 0.03, oz + 0.05),
         size=(w_m, d_m, h_m),

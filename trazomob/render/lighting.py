@@ -526,6 +526,72 @@ def _lights_app(viewport):
     return ExtensionApp(viewport.window(), "render_blender")
 
 
+def _iter_groups_recursive(groups):
+    """Traverse groups and all their descendants (Room/Floor, etc.)."""
+    for group in groups or []:
+        yield group
+        yield from _iter_groups_recursive(getattr(group, "children", None) or [])
+
+
+def migrate_legacy_lights(scene, viewport=None) -> int:
+    """Converts legacy document lights into native 3D groups.
+
+    Owned by :mod:`render.lighting` (not ``domain.migration``) so the domain
+    layer does not depend on the render layer. ``domain.migration`` receives
+    this function as an injected callback during scene migration.
+    """
+    if viewport is None or scene is None:
+        return 0
+
+    raw = _lights_app(viewport).document_data({}) or {}
+    if not isinstance(raw, dict):
+        return 0
+
+    doc_lights = _clean_trazomob_lights(raw.get("lights", []))
+    if not doc_lights:
+        return 0
+
+    existing_3d_positions = []
+    for group in _iter_groups_recursive(getattr(scene, "groups", [])):
+        ext = getattr(group, "ext", None)
+        if isinstance(ext, dict) and isinstance(ext.get("trazomob_light"), dict):
+            pos = ext["trazomob_light"].get("pos")
+            if pos:
+                existing_3d_positions.append(pos)
+
+    converted_groups = []
+    for index, light in enumerate(doc_lights):
+        pos = light.get("pos")
+        if not pos:
+            continue
+        already_has_group = any(
+            abs(pos[0] - ep[0]) < 1e-3
+            and abs(pos[1] - ep[1]) < 1e-3
+            and abs(pos[2] - ep[2]) < 1e-3
+            for ep in existing_3d_positions
+        )
+        if not already_has_group:
+            converted_groups.append(create_light_scene_group(light, index))
+            existing_3d_positions.append(pos)
+
+    if converted_groups:
+        from core.history import SnapshotImport
+
+        def _add_migrated_lights(target_scene):
+            for group in converted_groups:
+                target_scene.groups.append(group)
+
+        if getattr(viewport, "history", None):
+            viewport.history.execute(SnapshotImport(_add_migrated_lights))
+        else:
+            _add_migrated_lights(scene)
+
+        sync_scene_lights_to_document(viewport)
+        return len(converted_groups)
+
+    return 0
+
+
 def _get_document_lights(viewport) -> list[dict]:
     """Recupera a lista de luzes combinando grupos 3D da cena e dados do documento."""
     scene_lights = _get_scene_lights(getattr(viewport, "scene", None))

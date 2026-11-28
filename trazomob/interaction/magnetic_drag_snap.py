@@ -8,11 +8,11 @@ import logging
 import math
 from typing import Any
 
+from core.group import Group
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QVector3D
 
-from core.group import Group
-
+from ..domain.bounds import get_bounds_min_projection, get_module_bounds
 from ..domain.module_utils import is_esquadria, is_library_decoration
 from ..domain.snap_contract import (
     SNAP_PAREDE_NENHUM,
@@ -42,12 +42,6 @@ def _extract_esquadria_u_dir(mod: Group | None, bounds: tuple[float, float, floa
     return None
 
 
-def get_module_bounds(mod: Group) -> tuple[float, float, float, float, float, float] | None:
-    """Calcula os limites AABB do módulo em coordenadas globais (min_x, max_x, min_y, max_y, min_z, max_z)."""
-    from ..interaction.align_tools import get_entity_world_bounds
-    return get_entity_world_bounds(mod)
-
-
 def is_esquadria_group(mod: Group | None) -> bool:
     """Identifica se o grupo é uma esquadria (porta ou janela) e não um módulo de marcenaria.
 
@@ -75,19 +69,6 @@ def get_module_reference_bounds(mod: Group) -> tuple[float, float, float, float,
         except Exception as exc:
             logger.debug("bounds da caixaria indisponíveis; usando AABB total: %s", exc)
     return get_module_bounds(mod)
-
-
-def get_bounds_min_projection(bounds: tuple[float, float, float, float, float, float], direction: QVector3D) -> float:
-    """Calcula a projeção mínima da AABB do móvel ao longo de 'direction' de forma instantânea."""
-    min_x, max_x, min_y, max_y, _, _ = bounds
-    corners = (
-        (min_x, min_y),
-        (max_x, min_y),
-        (min_x, max_y),
-        (max_x, max_y),
-    )
-    dx, dy = direction.x(), direction.y()
-    return min(x * dx + y * dy for x, y in corners)
 
 
 def draw_snap_dimension_segment(

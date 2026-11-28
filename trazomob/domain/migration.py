@@ -11,6 +11,7 @@ Ensures that any file or model built in earlier plugin versions:
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from core.group import Group, iter_placements
@@ -167,68 +168,6 @@ def migrate_legacy_group(group: Group) -> bool:
 migrate_legacy_module = migrate_legacy_group
 
 
-def migrate_legacy_lights(scene, viewport=None) -> int:
-    """Detect lights saved in the legacy document (render_blender / document_data) that do not yet
-    have a corresponding native 3D Group in the scene and convert them automatically."""
-    if viewport is None or scene is None:
-        return 0
-
-    from ..render.lighting import (
-        _clean_trazomob_lights,
-        _lights_app,
-        create_light_scene_group,
-        sync_scene_lights_to_document,
-    )
-    app = _lights_app(viewport)
-    raw = app.document_data({}) or {}
-    if not isinstance(raw, dict):
-        return 0
-
-    doc_lights = _clean_trazomob_lights(raw.get("lights", []))
-    if not doc_lights:
-        return 0
-
-    # Check which lights already have a 3D Group in the scene
-    existing_3d_positions = []
-    for g in _iter_groups_recursive(getattr(scene, "groups", [])):
-        ext = getattr(g, "ext", None)
-        if isinstance(ext, dict) and "trazomob_light" in ext:
-            p = ext["trazomob_light"].get("pos")
-            if p:
-                existing_3d_positions.append(p)
-
-    converted_groups = []
-    for i, lt in enumerate(doc_lights):
-        pos = lt.get("pos")
-        if not pos:
-            continue
-        # If a 3D Group already exists at this same position, do not duplicate
-        already_has_group = any(
-            abs(pos[0] - ep[0]) < 1e-3 and abs(pos[1] - ep[1]) < 1e-3 and abs(pos[2] - ep[2]) < 1e-3
-            for ep in existing_3d_positions
-        )
-        if not already_has_group:
-            grp = create_light_scene_group(lt, i)
-            converted_groups.append(grp)
-            existing_3d_positions.append(pos)
-
-    if converted_groups:
-        from core.history import SnapshotImport
-        def _add_migrated_lights(sc):
-            for grp in converted_groups:
-                sc.groups.append(grp)
-
-        if hasattr(viewport, "history") and viewport.history:
-            viewport.history.execute(SnapshotImport(_add_migrated_lights))
-        else:
-            _add_migrated_lights(scene)
-
-        sync_scene_lights_to_document(viewport)
-        return len(converted_groups)
-
-    return 0
-
-
 def _iter_groups_recursive(groups):
     """Traverse groups and all their descendants (Room/Floor, etc.)."""
     for g in groups or []:
@@ -236,10 +175,17 @@ def _iter_groups_recursive(groups):
         yield from _iter_groups_recursive(getattr(g, "children", None) or [])
 
 
-def migrate_scene_trazomob_entities(scene, viewport=None) -> int:
-    """Scan all scene groups and apply migration to legacy modules, walls, and lights.
+def migrate_scene_trazomob_entities(
+    scene,
+    viewport=None,
+    *,
+    migrate_lights: Callable[[Any, Any], int] | None = None,
+) -> int:
+    """Scan all scene groups and apply migration to legacy modules and walls.
 
-    Returns the number of updated groups.
+    ``migrate_lights`` é injetado pelo chamador (normalmente
+    ``render.lighting.migrate_legacy_lights``) para manter ``domain`` livre de
+    dependências de ``render/``. Returns the number of updated entities.
     """
     if scene is None:
         return 0
@@ -249,10 +195,9 @@ def migrate_scene_trazomob_entities(scene, viewport=None) -> int:
         if migrate_legacy_group(g):
             count += 1
 
-    # Convert legacy document lights into real 3D objects
-    if viewport is not None:
-        l_count = migrate_legacy_lights(scene, viewport=viewport)
-        count += l_count
+    # Convert legacy document lights into real 3D objects when a backend is provided.
+    if viewport is not None and migrate_lights is not None:
+        count += migrate_lights(scene, viewport)
 
     if count > 0 and viewport is not None:
         if hasattr(viewport, "flash_status"):

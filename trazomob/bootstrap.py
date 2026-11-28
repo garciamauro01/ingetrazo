@@ -138,7 +138,12 @@ def install(app, TrazoMobTool, CabinetInteractTool) -> None:
         if scene is not None and not getattr(scene, "_trazomob_migrated", False):
             setattr(scene, "_trazomob_migrated", True)
             from .domain.migration import migrate_scene_trazomob_entities
-            QTimer.singleShot(250, lambda s=scene, v=vp: migrate_scene_trazomob_entities(s, viewport=v))
+            from .render.lighting import migrate_legacy_lights
+            QTimer.singleShot(
+                250,
+                lambda s=scene, v=vp: migrate_scene_trazomob_entities(
+                    s, viewport=v, migrate_lights=migrate_legacy_lights),
+            )
 
     for init_vp in host.all_viewports(window=main_window, viewport=viewport, app=app):
         _wire_trazomob_viewport(init_vp)

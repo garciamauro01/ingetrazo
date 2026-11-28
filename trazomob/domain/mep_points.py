@@ -6,7 +6,8 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from core.group import Group
-from ..builders.mesh_utils import create_board_group
+
+from .board_geometry import create_simple_board_group
 
 MEP_KINDS: dict[str, dict[str, Any]] = {
     "tomada_110v": {"label": "Tomada 110V", "category": "eletrica", "default_h": 0.30, "color": (0.85, 0.25, 0.20)},
@@ -58,7 +59,7 @@ def build_mep_point_group(
     meta = MEP_KINDS.get(point.kind, MEP_KINDS["tomada_110v"])
     w, d, h = size_m
     ox, oy, oz = world_pos
-    grp = create_board_group(
+    grp = create_simple_board_group(
         name=f"MEP_{point.kind}_{point.id}",
         origin=(ox - w * 0.5, oy - d * 0.5, oz - h * 0.5),
         size=(w, d, h),
