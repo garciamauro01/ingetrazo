@@ -122,3 +122,35 @@ def test_production_joint_resolver_shim_injects_default_renderer(monkeypatch):
 
     shim.JointResolver.apply_pending_machining_to_meshes([])
     assert seen["render_ops"] is shim._default_render_ops
+
+
+def test_bootstrap_facade_reexports_split_install():
+    from trazomob import bootstrap
+    from trazomob.integrations.bootstrap import (
+        _LIGHT_DLGS,
+        _RENDER_DLGS,
+        install,
+    )
+
+    assert bootstrap.install is install
+    assert bootstrap._LIGHT_DLGS is _LIGHT_DLGS
+    assert bootstrap._RENDER_DLGS is _RENDER_DLGS
+    assert len((PLUGIN_DIR / "bootstrap.py").read_text(encoding="utf-8").splitlines()) < 40
+
+
+def test_bootstrap_context_follows_active_document(monkeypatch):
+    from trazomob.integrations.bootstrap.context import BootstrapContext
+
+    seen = []
+    monkeypatch.setattr(
+        "trazomob.integrations.bootstrap.context.active_viewport",
+        lambda **kwargs: seen.append(kwargs) or "active",
+    )
+    ctx = BootstrapContext(app=object(), main_window=object(), viewport="initial")
+
+    assert ctx.active_viewport() == "active"
+    assert seen[-1]["viewport"] == "initial"
+
+    ctx.viewport = None  # documento fechado
+    ctx.active_viewport()
+    assert seen[-1]["viewport"] is None

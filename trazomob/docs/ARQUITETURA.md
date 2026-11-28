@@ -13,8 +13,10 @@ e `CabinetInteractTool`) e o `setup(app)`.
 
 O corpo do `setup` foi separado para manter o módulo-raiz enxuto:
 
-- `bootstrap.py`: instala o plugin no host — painel lateral, barra de
-  ferramentas, outliner, pickables, overlay, ação de menu e menu de contexto;
+- `bootstrap.py`: fachada fina que reexporta `install` e os registros de
+  diálogos por janela (`_LIGHT_DLGS`, `_RENDER_DLGS`);
+- `integrations/bootstrap/`: instalação em etapas — contexto compartilhado,
+  painel lateral, viewports, integrações opcionais do host e toolbar;
 - `context_menu.py`: monta o menu de contexto do viewport.
 
 O código restante está separado em subpacotes por responsabilidade. A raiz
@@ -28,8 +30,9 @@ testes.
    vivem em `__init__.py`).
 2. `setup(app)` delega para `bootstrap.install(app, TrazoMobTool,
    CabinetInteractTool)`.
-3. `bootstrap.install` cria o `TrazoMobSidebarPanel`, registra o painel, a
-   toolbar, o outliner, o overlay de luzes, os pickables e o menu de contexto.
+3. `bootstrap.install` (em `integrations/bootstrap/install.py`) cria o
+   `BootstrapContext` e chama, em ordem, sidebar, sincronização de documentos,
+   recursos do host, toolbar e menu de contexto.
 4. `builders/registry.py` resolve o construtor de cada tipo de módulo; o
    `CabinetBuilder` apenas orquestra as delegações.
 
@@ -38,7 +41,8 @@ testes.
 | Área | Responsabilidade |
 | --- | --- |
 | `__init__.py` | Fachada pública: API, ferramentas descobertas pelo host e `setup`. |
-| `bootstrap.py` | Instalação no host (painel, toolbar, outliner, overlay, menus). |
+| `bootstrap.py` | Fachada fina: reexporta `install` e os registros de diálogos. |
+| `integrations/bootstrap/` | Etapas da instalação no host (contexto, sidebar, viewports, recursos do host, toolbar). |
 | `context_menu.py` | Menu de contexto do viewport. |
 | `domain/` | Catálogo, geometria paramétrica, limites AABB, chapas simples, metadados, preferências, ambientes, ferragens e i18n. Sem dependência de `ui/`, `builders/`, `wall/`, `interaction/` nem `render/`. |
 | `builders/` | Construção das malhas e peças dos módulos, esquadrias, chapas e ferragens 3D. |
@@ -60,7 +64,7 @@ testes.
 ```text
 trazomob/
 ├── __init__.py              # API pública, ferramentas e setup()
-├── bootstrap.py             # instalação no host
+├── bootstrap.py             # fachada fina da instalação no host
 ├── context_menu.py          # menu de contexto
 ├── assets/
 │   ├── components/          # biblioteca de componentes
@@ -300,7 +304,11 @@ e ter entrada nos catálogos.
   bidirecional de seleção de luzes;
 - `library_links.py`: reconstrução de vínculos de biblioteca e registro da
   janela do host para avisos de status;
-- `decor_bake.py`: suporte à decoração e à preparação de cenas para renderização.
+- `decor_bake.py`: suporte à decoração e à preparação de cenas para renderização;
+- `bootstrap/`: instalação fatiada por responsabilidade — `context.py` mantém o
+  `BootstrapContext`, `sidebar.py` cria o dock, `viewport.py` liga abas e
+  documentos, `host_features.py` registra outliner/overlay/pickables e
+  `toolbar.py` monta a barra de ferramentas; `install.py` orquestra a ordem.
 
 ## Qualidade de código e tooling
 
@@ -402,10 +410,19 @@ a API pública:
 - `detect_grain_orientation` passou para `domain/materials_catalog.py`;
 - teste de fronteira garante que `builders/` não importa `production/`.
 
+### Fase 7 — Bootstrap fatiado (concluída)
+
+- `bootstrap.py` virou fachada fina, preservando `install(app, TrazoMobTool,
+  CabinetInteractTool)` e os registros `_LIGHT_DLGS` / `_RENDER_DLGS`;
+- a lógica foi para `integrations/bootstrap/`, com um `BootstrapContext`
+  compartilhado entre sidebar, viewports, recursos do host e toolbar;
+- a ordem de registro e o comportamento multi-documento permanecem idênticos.
+
 ## Regras para novas contribuições
 
 1. Não criar novos módulos Python na raiz, exceto `__init__.py` e os helpers de
-   entrada `bootstrap.py` / `context_menu.py`.
+   entrada `bootstrap.py` / `context_menu.py`. O código novo de bootstrap vai
+   em `integrations/bootstrap/`.
 2. Colocar o código na área de responsabilidade correspondente.
 3. **Novos módulos, classes e funções devem usar nomes em inglês.** Nomes em
    português só são aceitos em shims de compatibilidade.
