@@ -109,10 +109,17 @@ def pytest_unconfigure(config):
     not something the app ever does: the public CI of 0.5.8 passed every
     test and then two batches segfaulted on exit («shared QObject was
     deleted directly»). Everything is reported by now; the status is
-    pytest's own."""
+    pytest's own.
+
+    Use the app's own exit on Windows: a bare ``os._exit`` unloads the DLLs
+    and shiboken's binding manager can then walk wrappers Qt has already
+    deleted, logging a 0xC0000005 after a clean run. ``_exit_now`` ends the
+    process with ``TerminateProcess`` first, as the app itself does."""
     sys.stdout.flush()
     sys.stderr.flush()
-    os._exit(_exit_status[0])
+    from main import _exit_now
+
+    _exit_now(_exit_status[0])
 
 
 @pytest.fixture(autouse=True, scope="session")
