@@ -46,10 +46,19 @@ def extract_ui_module_params(form_owner: Any, base_params: dict[str, Any] | None
             params["modo_caixaria"] = "unica" if modo_cx == "unica" else "isoladas"
         if hasattr(form_owner, "sp_passo_vao"):
             params["passo_vao_mm"] = max(300, min(1200, int(form_owner.sp_passo_vao.value())))
-        if hasattr(form_owner, "sp_gavetas_por_caixa"):
-            params["num_gavetas_por_caixa"] = max(0, min(6, int(form_owner.sp_gavetas_por_caixa.value())))
-        if hasattr(form_owner, "chk_cabideiro_interno"):
-            params["cabideiro"] = bool(form_owner.chk_cabideiro_interno.isChecked())
+        # Conteúdo por vão: a lista da sidebar é a fonte única desses valores.
+        if hasattr(form_owner, "_maleiro_interiores_config"):
+            configs: list[dict[str, Any]] = []
+            for cfg in form_owner._maleiro_interiores_config or []:
+                if not isinstance(cfg, dict):
+                    continue
+                configs.append({
+                    "conteudo": str(cfg.get("conteudo", "personalizado")),
+                    "num_prateleiras": max(0, min(6, int(cfg.get("num_prateleiras", 0)))),
+                    "num_gavetas": max(0, min(6, int(cfg.get("num_gavetas", 0)))),
+                    "cabideiro": bool(cfg.get("cabideiro", False)),
+                })
+            params["interiores"] = configs
 
     esp_mm = 15.0
     if hasattr(form_owner, "cb_espessura"):
@@ -366,12 +375,12 @@ def populate_ui_from_module(form_owner: Any, params: dict[str, Any]) -> None:
             form_owner.sp_passo_vao.setValue(
                 max(300, min(1200, int(params.get("passo_vao_mm", 650))))
             )
-        if hasattr(form_owner, "sp_gavetas_por_caixa"):
-            form_owner.sp_gavetas_por_caixa.setValue(
-                max(0, min(6, int(params.get("num_gavetas_por_caixa", 0))))
-            )
-        if hasattr(form_owner, "chk_cabideiro_interno"):
-            form_owner.chk_cabideiro_interno.setChecked(bool(params.get("cabideiro", False)))
+        if hasattr(form_owner, "_maleiro_interiores_config"):
+            configs_salvas = params.get("interiores")
+            if isinstance(configs_salvas, list) and configs_salvas:
+                form_owner._maleiro_interiores_config = [
+                    dict(c) for c in configs_salvas if isinstance(c, dict)
+                ]
 
     # Fundo do Móvel (TrazoMob)
     if hasattr(form_owner, "cb_tipo_fundo"):

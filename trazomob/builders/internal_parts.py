@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from math import ceil
+from typing import Any
 
 from core.group import Group
 
@@ -47,6 +48,76 @@ def calcular_vaos_internos(
     ]
 
 
+def planejar_vaos_maleiro(
+    largura_mm: float,
+    esp_mm: float = 15.0,
+    esp_tamponamento_mm: float = 18.0,
+    num_caixas: int = 2,
+    modo_caixaria: str = "isoladas",
+    passo_vao_mm: float = PASSO_VAO_PADRAO_MM,
+) -> list[dict[str, Any]]:
+    """Descreve os vãos internos do maleiro na mesma ordem usada pelo builder.
+
+    Espelha o cálculo de `build_armario_maleiro_tamponado` para que a sidebar
+    possa oferecer uma linha de configuração por vão sem duplicar geometria.
+    """
+    L = max(0.0, float(largura_mm))
+    E = max(0.0, float(esp_mm))
+    E_tamp = max(0.0, float(esp_tamponamento_mm))
+    larg_util_total = max(100.0, L - 2.0 * E_tamp)
+    n_caixas = max(2, min(4, int(num_caixas)))
+
+    if str(modo_caixaria).lower() == "unica":
+        larg_int_total = max(50.0, larg_util_total - 2.0 * E)
+        larg_vao_caixa = (larg_int_total - (n_caixas - 1) * E) / n_caixas
+        larguras_caixas = [larg_vao_caixa] * n_caixas
+    else:
+        larg_interna = max(50.0, larg_util_total / n_caixas - 2.0 * E)
+        larguras_caixas = [larg_interna] * n_caixas
+
+    resultado: list[dict[str, Any]] = []
+    for i, larg_caixa in enumerate(larguras_caixas, 1):
+        vaos = calcular_vaos_internos(larg_caixa, passo_vao_mm, esp_mm)
+        for j, (_x, larg_vao) in enumerate(vaos, 1):
+            resultado.append({
+                "indice": len(resultado),
+                "caixa": i,
+                "vao": j,
+                "largura_mm": larg_vao,
+                "rotulo": f"Caixa {i} - Vão {j} ({int(round(larg_vao))} mm)",
+            })
+    return resultado
+
+
+def config_interior_padrao(
+    num_prateleiras: int = 2,
+    num_gavetas: int = 0,
+    cabideiro: bool = False,
+) -> dict[str, Any]:
+    """Configuração de conteúdo de um vão, usada como padrão e em documentos antigos."""
+    n_prat = max(0, int(num_prateleiras))
+    n_gav = max(0, int(num_gavetas))
+    tem_cab = bool(cabideiro)
+    if n_prat > 0 and not n_gav and not tem_cab:
+        conteudo = "prateleiras"
+    elif n_gav > 0 and not n_prat and not tem_cab:
+        conteudo = "gavetas"
+    elif tem_cab and not n_prat and not n_gav:
+        conteudo = "cabideiro"
+    elif n_prat > 0 and tem_cab and not n_gav:
+        conteudo = "misto"
+    elif not n_prat and not n_gav and not tem_cab:
+        conteudo = "vazio"
+    else:
+        conteudo = "personalizado"
+    return {
+        "conteudo": conteudo,
+        "num_prateleiras": n_prat,
+        "num_gavetas": n_gav,
+        "cabideiro": tem_cab,
+    }
+
+
 class InternalPartsBuilder:
     """Construtor de peças internas para qualquer caixaria retangular."""
 
@@ -71,6 +142,7 @@ class InternalPartsBuilder:
         gerar_furacao: bool = True,
         offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
         mat_ctx: ModuloMaterialContext | None = None,
+        configs: list[dict[str, Any]] | None = None,
     ) -> list[Group]:
         """Gera divisórias, prateleiras, gavetas e cabideiro dentro de uma caixa.
 
@@ -126,8 +198,11 @@ class InternalPartsBuilder:
             larg_vao = larg_vao_mm / 1000.0
             rotulo = f"{prefixo} - Vão {v_idx + 1}"
 
+            # Configuração específica deste vão (com fallback para os valores gerais)
+            cfg = configs[v_idx] if configs is not None and v_idx < len(configs) else {}
+
             # 2. Prateleiras distribuídas uniformemente no vão
-            n_prat = max(0, int(num_prateleiras))
+            n_prat = max(0, int(cfg.get("num_prateleiras", num_prateleiras)))
             for p in range(1, n_prat + 1):
                 z_prat = oz + A * p / (n_prat + 1)
                 groups.append(CaixaMixin.build_prateleira(
@@ -142,7 +217,7 @@ class InternalPartsBuilder:
                 ))
 
             # 3. Pilha de gavetas do vão (frentes + caixas internas)
-            n_gav = max(0, int(num_gavetas))
+            n_gav = max(0, int(cfg.get("num_gavetas", num_gavetas)))
             if n_gav > 0:
                 groups.extend(CanonicalDrawerBuilder.build_stack_gaveteiro(
                     prefixo=f"{rotulo} - Gavetas",
@@ -163,7 +238,7 @@ class InternalPartsBuilder:
                 ))
 
             # 4. Varão de cabideiro na altura configurável do vão
-            if cabideiro:
+            if bool(cfg.get("cabideiro", cabideiro)):
                 z_cab = oz + A * 0.72
                 groups.append(create_board_group(
                     f"{rotulo} - Varão Cabideiro",

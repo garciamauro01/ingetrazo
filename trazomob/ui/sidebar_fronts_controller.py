@@ -6,10 +6,16 @@ from __future__ import annotations
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QGroupBox,
+    QHBoxLayout,
     QLabel,
+    QPushButton,
     QSpinBox,
+    QVBoxLayout,
+    QWidget,
 )
 
+from ..builders.internal_parts import config_interior_padrao, planejar_vaos_maleiro
 from ..domain.i18n import tr
 from ..domain.ui_contract import (
     DEFAULT_PROF_RASGO_MM,
@@ -319,31 +325,48 @@ class SidebarFrentesMixin:
         self.lbl_passo_vao = QLabel(tr("Passo do Vão (mm):"))
         self.sec_frentes.form_layout.addRow(self.lbl_passo_vao, self.sp_passo_vao)
 
-        self.chk_cabideiro_interno = QCheckBox(tr("Cabideiro Interno"))
-        self.chk_cabideiro_interno.setToolTip(
-            tr("Adiciona um varão de cabideiro em cada vão interno abaixo do maleiro.")
+        # Uma linha por vão interno: presets + quantidades, com repetição em massa.
+        self.grp_maleiro_interiores = QGroupBox(tr("Conteúdo por Vão"))
+        self.grp_maleiro_interiores.setToolTip(
+            tr("Defina o que entra em cada vão. 'Aplicar a todos' repete a primeira linha.")
         )
-        self.sec_frentes.form_layout.addRow(self.chk_cabideiro_interno)
+        self.vbox_maleiro_interiores = QVBoxLayout(self.grp_maleiro_interiores)
+        self.vbox_maleiro_interiores.setContentsMargins(4, 4, 4, 4)
+        self.vbox_maleiro_interiores.setSpacing(4)
 
-        self.sp_gavetas_por_caixa = QSpinBox()
-        self.sp_gavetas_por_caixa.setRange(0, 6)
-        self.sp_gavetas_por_caixa.setValue(0)
-        self.sp_gavetas_por_caixa.setToolTip(
-            tr("Quantidade de gavetas em cada vão interno da caixa.")
-        )
-        self.lbl_gavetas_por_caixa = QLabel(tr("Gavetas por Caixa:"))
-        self.sec_frentes.form_layout.addRow(self.lbl_gavetas_por_caixa, self.sp_gavetas_por_caixa)
+        botoes_interiores = QWidget()
+        lay_botoes = QHBoxLayout(botoes_interiores)
+        lay_botoes.setContentsMargins(0, 0, 0, 0)
+        self.btn_maleiro_aplicar_todos = QPushButton(tr("Aplicar a todos"))
+        self.btn_maleiro_limpar_todos = QPushButton(tr("Limpar todos"))
+        self.btn_maleiro_aplicar_todos.clicked.connect(self._on_maleiro_aplicar_todos)
+        self.btn_maleiro_limpar_todos.clicked.connect(self._on_maleiro_limpar_todos)
+        lay_botoes.addWidget(self.btn_maleiro_aplicar_todos)
+        lay_botoes.addWidget(self.btn_maleiro_limpar_todos)
+        self.vbox_maleiro_interiores.addWidget(botoes_interiores)
+
+        self.sec_frentes.form_layout.addRow(self.grp_maleiro_interiores)
+
+        self._maleiro_interiores_config: list[dict] = []
+        self._maleiro_interiores_rows: list[dict] = []
+        self._rebuilding_maleiro_rows = False
 
         self._armario_maleiro_sidebar_widgets = [
             self.lbl_maleiro_section,
             self.lbl_num_caixas, self.sp_num_caixas,
             self.lbl_modo_caixaria, self.cb_modo_caixaria,
             self.lbl_passo_vao, self.sp_passo_vao,
-            self.chk_cabideiro_interno,
-            self.lbl_gavetas_por_caixa, self.sp_gavetas_por_caixa,
+            self.grp_maleiro_interiores,
         ]
         for w in self._armario_maleiro_sidebar_widgets:
             w.setVisible(False)
+
+        # A malha de vãos muda com a geometria; atualiza as linhas sem tocar no 3D.
+        self.sp_num_caixas.valueChanged.connect(self._on_maleiro_layout_changed)
+        self.cb_modo_caixaria.currentIndexChanged.connect(self._on_maleiro_layout_changed)
+        self.sp_passo_vao.valueChanged.connect(self._on_maleiro_layout_changed)
+        if hasattr(self, "sp_largura"):
+            self.sp_largura.valueChanged.connect(self._on_maleiro_layout_changed)
 
         # --- Elementos Internos & Rodapé ---
         self.sp_qtd_elem = QSpinBox()
@@ -557,6 +580,190 @@ class SidebarFrentesMixin:
 
         self.chk_travessa_frontal_em_pe.stateChanged.connect(self._on_travessa_frontal_em_pe_changed)
         self.chk_travessa_traseira_em_pe.stateChanged.connect(self._on_travessa_traseira_em_pe_changed)
+
+    # ── Armário Maleiro: conteúdo configurável por vão ────────────────────────
+
+    _PRESETS_INTERIORES = (
+        ("vazio", "Vazio"),
+        ("prateleiras", "Prateleiras"),
+        ("gavetas", "Gavetas"),
+        ("cabideiro", "Cabideiro"),
+        ("misto", "Misto"),
+        ("personalizado", "Personalizado"),
+    )
+
+    def _maleiro_plan_params(self) -> dict:
+        """Parâmetros geométricos atuais para planejar os vãos internos."""
+        esp_mm = 15.0
+        if hasattr(self, "cb_espessura"):
+            try:
+                esp_mm = float(self.cb_espessura.currentText().split()[0])
+            except (ValueError, IndexError):
+                pass
+        return {
+            "largura_mm": float(self.sp_largura.value()) if hasattr(self, "sp_largura") else 2000.0,
+            "esp_mm": esp_mm,
+            "esp_tamponamento_mm": 18.0,
+            "num_caixas": self.sp_num_caixas.value(),
+            "modo_caixaria": str(self.cb_modo_caixaria.currentData() or "isoladas"),
+            "passo_vao_mm": self.sp_passo_vao.value(),
+        }
+
+    def _on_maleiro_layout_changed(self, *_args) -> None:
+        """Recria as linhas quando caixas, modo, passo ou largura mudam."""
+        if getattr(self, "_current_selected_tipo", "") != "armario_maleiro_tamponado":
+            return
+        if getattr(self, "_updating_ui", False) or self._rebuilding_maleiro_rows:
+            return
+        self._refresh_maleiro_interiores_rows(sync_from_widgets=True)
+
+    def _config_from_maleiro_row(self, row: dict) -> dict:
+        cfg = {
+            "num_prateleiras": int(row["sp_prat"].value()),
+            "num_gavetas": int(row["sp_gav"].value()),
+            "cabideiro": bool(row["chk_cab"].isChecked()),
+        }
+        cfg["conteudo"] = config_interior_padrao(
+            cfg["num_prateleiras"], cfg["num_gavetas"], cfg["cabideiro"]
+        )["conteudo"]
+        return cfg
+
+    def _sincronizar_config_maleiro(self) -> None:
+        for row in self._maleiro_interiores_rows:
+            idx = row["indice"]
+            if idx < len(self._maleiro_interiores_config):
+                self._maleiro_interiores_config[idx] = self._config_from_maleiro_row(row)
+
+    def _set_maleiro_row_config(self, row: dict, cfg: dict) -> None:
+        self._rebuilding_maleiro_rows = True
+        try:
+            row["sp_prat"].setValue(max(0, min(6, int(cfg.get("num_prateleiras", 0)))))
+            row["sp_gav"].setValue(max(0, min(6, int(cfg.get("num_gavetas", 0)))))
+            row["chk_cab"].setChecked(bool(cfg.get("cabideiro", False)))
+            conteudo = str(cfg.get("conteudo", "personalizado"))
+            idx = row["combo"].findData(conteudo)
+            row["combo"].setCurrentIndex(idx if idx >= 0 else row["combo"].findData("personalizado"))
+        finally:
+            self._rebuilding_maleiro_rows = False
+
+    def _criar_linha_maleiro(self, descritor: dict, cfg: dict) -> dict:
+        frame = QWidget()
+        lay = QHBoxLayout(frame)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(4)
+
+        lbl = QLabel(descritor["rotulo"])
+        lbl.setMinimumWidth(165)
+        combo = QComboBox()
+        for dado, rotulo in self._PRESETS_INTERIORES:
+            combo.addItem(tr(rotulo), dado)
+        sp_prat = QSpinBox()
+        sp_prat.setRange(0, 6)
+        sp_prat.setToolTip(tr("Prateleiras neste vão"))
+        sp_gav = QSpinBox()
+        sp_gav.setRange(0, 6)
+        sp_gav.setToolTip(tr("Gavetas neste vão"))
+        chk_cab = QCheckBox(tr("Cabideiro"))
+
+        row = {
+            "indice": descritor["indice"],
+            "frame": frame,
+            "combo": combo,
+            "sp_prat": sp_prat,
+            "sp_gav": sp_gav,
+            "chk_cab": chk_cab,
+        }
+        self._set_maleiro_row_config(row, cfg)
+
+        combo.currentIndexChanged.connect(lambda *_a, r=row: self._on_maleiro_preset_changed(r))
+        sp_prat.valueChanged.connect(lambda *_a, r=row: self._on_maleiro_row_changed(r))
+        sp_gav.valueChanged.connect(lambda *_a, r=row: self._on_maleiro_row_changed(r))
+        chk_cab.toggled.connect(lambda *_a, r=row: self._on_maleiro_row_changed(r))
+
+        lay.addWidget(lbl)
+        lay.addWidget(combo)
+        lay.addWidget(QLabel(tr("P:")))
+        lay.addWidget(sp_prat)
+        lay.addWidget(QLabel(tr("G:")))
+        lay.addWidget(sp_gav)
+        lay.addWidget(chk_cab)
+        self.vbox_maleiro_interiores.addWidget(frame)
+        return row
+
+    def _on_maleiro_preset_changed(self, row: dict) -> None:
+        if self._rebuilding_maleiro_rows:
+            return
+        conteudo = str(row["combo"].currentData() or "personalizado")
+        if conteudo == "personalizado":
+            return
+        valores = {
+            "vazio": (0, 0, False),
+            "prateleiras": (2, 0, False),
+            "gavetas": (0, 2, False),
+            "cabideiro": (0, 0, True),
+            "misto": (2, 0, True),
+        }
+        n_prat, n_gav, tem_cab = valores.get(conteudo, (0, 0, False))
+        self._rebuilding_maleiro_rows = True
+        try:
+            row["sp_prat"].setValue(n_prat)
+            row["sp_gav"].setValue(n_gav)
+            row["chk_cab"].setChecked(tem_cab)
+        finally:
+            self._rebuilding_maleiro_rows = False
+        self._sincronizar_config_maleiro()
+
+    def _on_maleiro_row_changed(self, row: dict, *_args) -> None:
+        if self._rebuilding_maleiro_rows:
+            return
+        idx = row["combo"].findData("personalizado")
+        if idx >= 0 and row["combo"].currentIndex() != idx:
+            row["combo"].setCurrentIndex(idx)
+        self._sincronizar_config_maleiro()
+
+    def _on_maleiro_aplicar_todos(self) -> None:
+        if not self._maleiro_interiores_rows:
+            return
+        base = self._config_from_maleiro_row(self._maleiro_interiores_rows[0])
+        for row in self._maleiro_interiores_rows:
+            self._set_maleiro_row_config(row, base)
+        self._sincronizar_config_maleiro()
+
+    def _on_maleiro_limpar_todos(self) -> None:
+        base = config_interior_padrao(0, 0, False)
+        for row in self._maleiro_interiores_rows:
+            self._set_maleiro_row_config(row, base)
+        self._sincronizar_config_maleiro()
+
+    def _refresh_maleiro_interiores_rows(self, sync_from_widgets: bool = True) -> None:
+        """Recria as linhas conforme os vãos atuais, sem reconstruir a geometria 3D."""
+        if not hasattr(self, "vbox_maleiro_interiores"):
+            return
+
+        if sync_from_widgets:
+            self._sincronizar_config_maleiro()
+
+        while self.vbox_maleiro_interiores.count() > 1:
+            item = self.vbox_maleiro_interiores.takeAt(1)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        self._maleiro_interiores_rows = []
+
+        descritores = planejar_vaos_maleiro(**self._maleiro_plan_params())
+        if not descritores:
+            self._maleiro_interiores_config = []
+            return
+
+        if not self._maleiro_interiores_config:
+            self._maleiro_interiores_config = [config_interior_padrao(2, 0, False)]
+        base = dict(self._maleiro_interiores_config[0])
+        while len(self._maleiro_interiores_config) < len(descritores):
+            self._maleiro_interiores_config.append(dict(base))
+        self._maleiro_interiores_config = self._maleiro_interiores_config[:len(descritores)]
+
+        for descritor, cfg in zip(descritores, self._maleiro_interiores_config):
+            self._maleiro_interiores_rows.append(self._criar_linha_maleiro(descritor, cfg))
 
     def _on_qtd_elem_changed_update_lado_porta(self, num_portas: int) -> None:
         """Atualiza a visibilidade de Lado da Porta Única/Isolada conforme quantidade de portas."""

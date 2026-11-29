@@ -23,8 +23,14 @@ follow [SemVer](https://semver.org).
   divisórias verticales, prateleiras, pilas de gavetas y varão de cabideiro
   usando las APIs canónicas de chapa/gaveta. El `armario_maleiro_tamponado`
   lo aplica dentro de cada caixa (aislada o de la caixa única), debajo de la
-  divisoria del maleiro. Nuevos controles: «Passo do Vão (mm)», «Gavetas por
-  Caixa» y «Cabideiro Interno»; las prateleiras reutilizan `num_prateleiras`.
+  divisoria del maleiro. «Passo do Vão (mm)» define la cantidad de vãos;
+  «Conteúdo por Vão» permite elegir, para cada vão, entre *Vazio*,
+  *Prateleiras*, *Gavetas*, *Cabideiro*, *Misto* y *Personalizado*, con
+  cantidades ajustables. «Aplicar a todos» repite la primera fila y
+  «Limpar todos» deja todos los vãos vacíos. La configuración se guarda en
+  `interiores` (una entrada por vão, en el mismo orden del builder); los
+  documentos antiguos siguen usando `num_prateleiras`,
+  `num_gavetas_por_caixa` y `cabideiro` como valores iniciales.
 
 ### Cambiado
 

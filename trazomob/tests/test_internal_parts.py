@@ -9,6 +9,8 @@ from trazomob.builders.cabinet import CabinetBuilder
 from trazomob.builders.internal_parts import (
     PASSO_VAO_PADRAO_MM,
     calcular_vaos_internos,
+    config_interior_padrao,
+    planejar_vaos_maleiro,
 )
 
 
@@ -51,6 +53,33 @@ def test_calcular_vaos_internos_aceita_passo_customizado():
     assert all(larg <= 300.0 for _x, larg in vaos)
 
 
+def test_planejar_vaos_maleiro_espelha_a_ordem_dos_vãos_isolados():
+    plan = planejar_vaos_maleiro(
+        2000.0, num_caixas=2, modo_caixaria="isoladas", passo_vao_mm=650.0
+    )
+    assert [(d["caixa"], d["vao"], d["indice"]) for d in plan] == [
+        (1, 1, 0), (1, 2, 1), (2, 1, 2), (2, 2, 3),
+    ]
+    assert all(d["largura_mm"] == pytest.approx(468.5) for d in plan)
+
+
+def test_planejar_vaos_maleiro_espelha_a_ordem_dos_vãos_da_caixa_unica():
+    plan = planejar_vaos_maleiro(
+        2000.0, num_caixas=3, modo_caixaria="unica", passo_vao_mm=650.0
+    )
+    assert [(d["caixa"], d["vao"]) for d in plan] == [(1, 1), (2, 1), (3, 1)]
+    assert all(d["largura_mm"] <= 650.0 for d in plan)
+
+
+def test_config_interior_padrao_reconhece_os_presets():
+    assert config_interior_padrao(0, 0, False)["conteudo"] == "vazio"
+    assert config_interior_padrao(2, 0, False)["conteudo"] == "prateleiras"
+    assert config_interior_padrao(0, 2, False)["conteudo"] == "gavetas"
+    assert config_interior_padrao(0, 0, True)["conteudo"] == "cabideiro"
+    assert config_interior_padrao(2, 0, True)["conteudo"] == "misto"
+    assert config_interior_padrao(1, 1, False)["conteudo"] == "personalizado"
+
+
 def test_build_partes_internas_gera_todos_os_tipos_de_peca():
     groups = CabinetBuilder.build_partes_internas(
         prefixo="Teste",
@@ -79,6 +108,29 @@ def test_build_partes_internas_sem_opcoes_gera_apenas_divisorias():
     )
     assert len(groups) == 2
     assert all("Divisória Interna" in g.name for g in groups)
+
+
+def test_build_partes_internas_usa_config_por_vão_quando_fornecida():
+    groups = CabinetBuilder.build_partes_internas(
+        prefixo="Teste",
+        largura_caixa_mm=1400.0,
+        altura_caixa_mm=1200.0,
+        profundidade_caixa_mm=560.0,
+        num_prateleiras=5,
+        num_gavetas=5,
+        cabideiro=False,
+        configs=[
+            config_interior_padrao(0, 0, False),
+            config_interior_padrao(1, 2, True),
+        ],
+    )
+    nomes = [g.name for g in groups]
+
+    assert not [n for n in nomes if "Vão 1 - Prateleira" in n]
+    assert len([n for n in nomes if "Vão 2 - Prateleira 1" in n]) == 1
+    assert len([n for n in nomes if "Vão 2 - Gavetas - Frente" in n]) == 2
+    assert len([n for n in nomes if "Vão 2 - Varão Cabideiro" in n]) == 1
+    assert not [n for n in nomes if "Vão 1 - Varão Cabideiro" in n]
 
 
 def test_maleiro_isoladas_subdivide_cada_caixa_em_vãos_de_650():
@@ -122,3 +174,22 @@ def test_maleiro_partes_internas_nao_criam_pecas_fora_da_caixa():
     assert len([n for n in nomes if "Interno" in n and "Prateleira" in n]) == 8
     assert not [n for n in nomes if "Interno" in n and "Varão Cabideiro" in n]
     assert not [n for n in nomes if "Interno - Gavetas" in n]
+
+
+def test_maleiro_interiores_por_vão_substituem_os_valores_globais():
+    mod = _modulo_maleiro(
+        num_caixas=2,
+        num_prateleiras=2,
+        passo_vao_mm=650.0,
+        interiores=[
+            config_interior_padrao(0, 0, False),
+            config_interior_padrao(0, 0, True),
+            config_interior_padrao(0, 2, False),
+            config_interior_padrao(0, 0, False),
+        ],
+    )
+    nomes = [c.name for c in mod.children]
+
+    assert not [n for n in nomes if "Interno" in n and "Prateleira" in n]
+    assert len([n for n in nomes if "Interno" in n and "Varão Cabideiro" in n]) == 1
+    assert len([n for n in nomes if "Gavetas - Frente" in n]) == 2

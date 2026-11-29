@@ -502,14 +502,21 @@ def test_armario_maleiro_caixaria_ui_round_trip(qapp):
     assert panel.sp_num_caixas.value() == 2
     assert panel.cb_modo_caixaria.currentData() == "isoladas"
     assert panel.sp_passo_vao.value() == 650
-    assert panel.sp_gavetas_por_caixa.value() == 0
-    assert panel.chk_cabideiro_interno.isChecked() is False
+    assert not panel.grp_maleiro_interiores.isHidden()
+    assert len(panel._maleiro_interiores_rows) == 4
+    assert panel._maleiro_interiores_config[0]["conteudo"] == "prateleiras"
 
     panel.sp_num_caixas.setValue(3)
     panel.cb_modo_caixaria.setCurrentIndex(panel.cb_modo_caixaria.findData("unica"))
     panel.sp_passo_vao.setValue(500)
-    panel.sp_gavetas_por_caixa.setValue(1)
-    panel.chk_cabideiro_interno.setChecked(True)
+    # Passo 500 mm divide cada um dos 3 vãos da caixa única em 2 vãos internos.
+    assert len(panel._maleiro_interiores_rows) == 6
+
+    # Configura vãos distintos de forma independente.
+    linha0 = panel._maleiro_interiores_rows[0]
+    linha0["combo"].setCurrentIndex(linha0["combo"].findData("cabideiro"))
+    linha1 = panel._maleiro_interiores_rows[1]
+    linha1["combo"].setCurrentIndex(linha1["combo"].findData("gavetas"))
     panel._apply_changes_to_selected()
 
     rebuilt = list(scene.selection)[0]
@@ -517,17 +524,34 @@ def test_armario_maleiro_caixaria_ui_round_trip(qapp):
     assert params["num_caixas"] == 3
     assert params["modo_caixaria"] == "unica"
     assert params["passo_vao_mm"] == 500
-    assert params["num_gavetas_por_caixa"] == 1
-    assert params["cabideiro"] is True
+    interiores = params["interiores"]
+    assert len(interiores) == 6
+    assert interiores[0]["cabideiro"] is True
+    assert interiores[0]["num_prateleiras"] == 0
+    assert interiores[1]["num_gavetas"] == 2
+    assert interiores[2]["conteudo"] == "prateleiras"
     nomes = [c.name for c in rebuilt.children]
     assert "Caixa Única - Base Inferior" in nomes
     assert len([n for n in nomes if "Divisória Vertical" in n]) == 2
-    # Passo 500 mm divide cada um dos 3 vãos da caixa única em 2 vãos internos.
-    assert len([n for n in nomes if "Interno" in n and "Varão Cabideiro" in n]) == 6
+    assert len([n for n in nomes if "Interno" in n and "Varão Cabideiro" in n]) == 1
+    assert len([n for n in nomes if "Interno" in n and "Prateleira" in n]) == 8
 
     panel.load_module(rebuilt)
     assert panel.sp_num_caixas.value() == 3
     assert panel.cb_modo_caixaria.currentData() == "unica"
     assert panel.sp_passo_vao.value() == 500
-    assert panel.sp_gavetas_por_caixa.value() == 1
-    assert panel.chk_cabideiro_interno.isChecked() is True
+    assert len(panel._maleiro_interiores_rows) == 6
+    assert panel._maleiro_interiores_config[0]["cabideiro"] is True
+    assert panel._maleiro_interiores_config[1]["num_gavetas"] == 2
+
+    # "Aplicar a todos" repete a primeira linha em todos os vãos.
+    panel.btn_maleiro_aplicar_todos.click()
+    panel._apply_changes_to_selected()
+    params = list(scene.selection)[0].ext["trazomob_module"]
+    assert all(c["cabideiro"] is True for c in params["interiores"])
+    assert all(c["num_prateleiras"] == 0 for c in params["interiores"])
+
+    panel.btn_maleiro_limpar_todos.click()
+    panel._apply_changes_to_selected()
+    params = list(scene.selection)[0].ext["trazomob_module"]
+    assert all(c["conteudo"] == "vazio" for c in params["interiores"])

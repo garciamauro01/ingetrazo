@@ -10,7 +10,11 @@ from ..builders.chapa_spec import ChapaSpec, ModuloMaterialContext, PapelChapa
 from ..builders.fronts import FrentesKitBuilder
 from ..builders.mesh_utils import create_board_group
 
-from .internal_parts import PASSO_VAO_PADRAO_MM, InternalPartsBuilder
+from .internal_parts import (
+    PASSO_VAO_PADRAO_MM,
+    InternalPartsBuilder,
+    planejar_vaos_maleiro,
+)
 from .wardrobes import _chapa, _chapa_porta
 
 
@@ -351,6 +355,7 @@ class WardrobesSlidingMixin:
         recuo_fundo_mm: float = 10.0,
         offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
         mat_ctx: ModuloMaterialContext | None = None,
+        interiores: list[dict] | None = None,
     ) -> list[Group]:
         """Gera um armário completo com base de rodapé fechado estruturado,
 
@@ -380,6 +385,16 @@ class WardrobesSlidingMixin:
 
         n_caixas = max(2, min(4, int(num_caixas)))
         is_isoladas = (str(modo_caixaria).lower() != "unica")
+
+        # Ordem dos vãos internos: a mesma usada pela sidebar para editar o conteúdo.
+        descritores_vaos = planejar_vaos_maleiro(
+            largura_mm=largura_mm,
+            esp_mm=esp_mm,
+            esp_tamponamento_mm=esp_tamponamento_mm,
+            num_caixas=n_caixas,
+            modo_caixaria=modo_caixaria,
+            passo_vao_mm=passo_vao_mm,
+        )
 
         # 1. Tamponamentos Laterais (Esq e Dir)
         # Vão do chão (oz) até o topo total (oz + A) e cobrem toda a profundidade total P.
@@ -537,6 +552,11 @@ class WardrobesSlidingMixin:
 
                 # Partes internas abaixo da divisória do maleiro.
                 alt_util_inferior = max(0.05, z_maleiro - (z_caixaria + E))
+                cfgs_caixa = (
+                    [interiores[d["indice"]] for d in descritores_vaos
+                     if d["caixa"] == i + 1 and d["indice"] < len(interiores)]
+                    if interiores else None
+                )
                 groups.extend(InternalPartsBuilder.build_partes_internas(
                     prefixo=f"{prefix} - Interno",
                     largura_caixa_mm=larg_interna_indiv * 1000.0,
@@ -546,6 +566,7 @@ class WardrobesSlidingMixin:
                     num_prateleiras=num_prateleiras,
                     num_gavetas=num_gavetas_por_caixa,
                     cabideiro=cabideiro,
+                    configs=cfgs_caixa,
                     esp_mm=esp_mm,
                     material=material,
                     material_fita=(mat_ctx.material_fita_caixa if mat_ctx else None),
@@ -634,6 +655,11 @@ class WardrobesSlidingMixin:
                 ))
 
                 # Partes internas abaixo da divisória do maleiro.
+                cfgs_caixa = (
+                    [interiores[d["indice"]] for d in descritores_vaos
+                     if d["caixa"] == v + 1 and d["indice"] < len(interiores)]
+                    if interiores else None
+                )
                 groups.extend(InternalPartsBuilder.build_partes_internas(
                     prefixo=f"Caixa Única - Vão {v + 1} - Interno",
                     largura_caixa_mm=larg_vao * 1000.0,
@@ -643,6 +669,7 @@ class WardrobesSlidingMixin:
                     num_prateleiras=num_prateleiras,
                     num_gavetas=num_gavetas_por_caixa,
                     cabideiro=cabideiro,
+                    configs=cfgs_caixa,
                     esp_mm=esp_mm,
                     material=material,
                     material_fita=(mat_ctx.material_fita_caixa if mat_ctx else None),

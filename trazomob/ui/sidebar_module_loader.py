@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from core.group import Group
 
+from ..builders.internal_parts import config_interior_padrao
 from ..domain.catalog import MODULE_CATALOG
 from ..domain.i18n import tr
 from ..domain.module_geometry import get_module_carcass_bounds
@@ -659,10 +660,21 @@ class SidebarModuleLoaderMixin:
                 for w in self._cama_colmeia_sidebar_widgets:
                     w.setVisible(tipo == "cama_colmeia")
 
+            is_maleiro = (tipo == "armario_maleiro_tamponado")
             if hasattr(self, "_armario_maleiro_sidebar_widgets"):
-                is_maleiro = (tipo == "armario_maleiro_tamponado")
                 for w in self._armario_maleiro_sidebar_widgets:
                     w.setVisible(is_maleiro)
+                if is_maleiro:
+                    cfg_legado = config_interior_padrao(
+                        num_prateleiras=int(params.get("num_prateleiras", 2)),
+                        num_gavetas=int(params.get("num_gavetas_por_caixa", 0)),
+                        cabideiro=bool(params.get("cabideiro", False)),
+                    )
+                    configs_salvas = params.get("interiores")
+                    self._maleiro_interiores_config = [
+                        dict(c) for c in configs_salvas
+                    ] if isinstance(configs_salvas, list) and configs_salvas else [cfg_legado]
+                    self._refresh_maleiro_interiores_rows(sync_from_widgets=False)
 
             if is_canto_l_asa:
                 if hasattr(self, "lbl_larg_asa_esq"):
@@ -877,9 +889,10 @@ class SidebarModuleLoaderMixin:
                 if hasattr(self, "lbl_estrutura_header"):
                     self.lbl_estrutura_header.setVisible(True)
 
+                # No maleiro as prateleiras são definidas por vão, na lista dedicada.
                 if hasattr(self, "lbl_prateleiras"):
-                    self.lbl_prateleiras.setVisible(has_prat_suportadas)
-                self.sp_prateleiras.setVisible(has_prat_suportadas)
+                    self.lbl_prateleiras.setVisible(has_prat_suportadas and not is_maleiro)
+                self.sp_prateleiras.setVisible(has_prat_suportadas and not is_maleiro)
 
                 show_fundo = has_fundo_suportado and not is_cama and not is_peca_avulsa
                 if hasattr(self, "_fundo_sidebar_widgets"):
