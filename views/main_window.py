@@ -7732,6 +7732,14 @@ class MainWindow(QMainWindow):
         # for two minutes on a 19-link project, even though the UI stayed
         # responsive.
         ready = Queue()
+        total = len(targets)
+        done = 0
+        bar = self.statusBar()
+        if bar is not None:
+            from trazomob.domain.i18n import tr
+            bar.showMessage(
+                tr("TrazoMob: carregando {n} vínculo(s) da biblioteca...",
+                   n=total), 0)
 
         def _load_all():
             library_links.load_pending(
@@ -7743,6 +7751,7 @@ class MainWindow(QMainWindow):
         doc._link_timer = timer
 
         def _apply_when_ready():
+            nonlocal done
             if doc not in self._documents:     # its tab was closed meanwhile
                 timer.stop()
                 timer.deleteLater()
@@ -7764,6 +7773,12 @@ class MainWindow(QMainWindow):
                 except Exception:  # noqa: BLE001 - links are optional
                     logging.getLogger(__name__).exception(
                         "could not apply library links")
+                done += len(batch)
+                if bar is not None:
+                    from trazomob.domain.i18n import tr
+                    bar.showMessage(
+                        tr("TrazoMob: {d}/{n} vínculo(s) da biblioteca",
+                           d=done, n=total), 5000)
                 if doc.viewport is not None:
                     doc.viewport.notify_scene_changed()
             if future.done() and ready.empty():
@@ -7772,6 +7787,11 @@ class MainWindow(QMainWindow):
                 except Exception:  # noqa: BLE001 - links are optional
                     logging.getLogger(__name__).exception(
                         "could not load library links")
+                if bar is not None:
+                    from trazomob.domain.i18n import tr
+                    bar.showMessage(
+                        tr("TrazoMob: {n} vínculo(s) da biblioteca carregado(s).",
+                           n=done), 3000)
                 timer.stop()
                 timer.deleteLater()
                 doc._link_timer = None

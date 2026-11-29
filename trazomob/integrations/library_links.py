@@ -509,7 +509,13 @@ def _materialize_proto(proto) -> None:
     from core.mesh import DeferredMesh
     mesh = getattr(proto, "mesh", None)
     if type(mesh) is DeferredMesh:
-        len(mesh.faces)                # dispara o builder guardado no .igz
+        # With the Rust engine the viewport bakes the deferred arrays straight
+        # to the GPU and never builds the Python faces — materializing here
+        # would pay the weld for nothing. Without it the paint path WOULD
+        # build them on the UI thread, so do it here instead.
+        from views import array_bake
+        if not array_bake.can_bake(mesh):
+            len(mesh.faces)            # dispara o builder guardado no .igz
     for child in getattr(proto, "children", ()) or ():
         _materialize_proto(child)
 
