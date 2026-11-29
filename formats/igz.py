@@ -1675,12 +1675,17 @@ def _unpack_photo_mesh(payload: dict, archive):
     return unpack_mesh(meta, read_blob)
 
 
-def load_into(scene, path: Path, progress=None) -> None:
+def load_into(scene, path: Path, progress=None, *,
+              rebuild_links: bool = True) -> None:
     """Replace ``scene`` contents with what's stored at ``path``.
 
     ``progress(fraction, text)``, when given, is called at the loader's
     milestones so the window can show a bar: a big document took seconds
-    with nothing on screen and read as frozen (issue #59, @pacaeiro)."""
+    with nothing on screen and read as frozen (issue #59, @pacaeiro).
+
+    ``rebuild_links=False`` is for the host: it loads linked components off
+    the UI thread and applies them afterwards. Direct callers keep the old
+    behaviour (links ready when ``load_into`` returns)."""
     import gc
 
     # Mass object construction ahead — see formats.skp.apply_payload: the
@@ -1689,11 +1694,11 @@ def load_into(scene, path: Path, progress=None) -> None:
     gc.disable()
     try:
         _load_into_inner(scene, path, progress)
-        # First-party: os vínculos do TrazoMob são reconstruídos aqui, sem
-        # gancho. A leitura não depende do motor — um documento salvo com
-        # vínculos precisa abrir mesmo com o TrazoMob desligado.
-        from trazomob.integrations import library_links
-        library_links.rebuild_scene_links(scene)
+        if rebuild_links:
+            # Direct callers (and tests) still get links rebuilt here. The
+            # host passes False and defers the expensive part to a worker.
+            from trazomob.integrations import library_links
+            library_links.rebuild_scene_links(scene)
     finally:
         if _gc_was_enabled:
             gc.enable()

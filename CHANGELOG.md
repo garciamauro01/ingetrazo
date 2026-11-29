@@ -49,7 +49,11 @@ identidad propia. Primer instalador de Windows publicado bajo este nombre.**
 - **Congelaciones al abrir documentos**: el autosave ya no se dispara con el
   documento a medio cargar (el temporizador se pausa durante la lectura) y la
   recolección de basura se programa en un turno ocioso en vez de ejecutarse
-  de forma síncrona al terminar la apertura.
+  de forma síncrona al terminar la apertura. Los vínculos de la biblioteca se
+  leen y construyen en un hilo de trabajo (las comprobaciones de geometría ya
+  no materializan malhas diferidas), las texturas, buffers y matrices se
+  preparan bajo la barra de progreso, y el Solid Inspector inspecciona en el
+  siguiente turno del bucle de eventos y reutiliza informes por revisión.
 
 ### Cambiado
 

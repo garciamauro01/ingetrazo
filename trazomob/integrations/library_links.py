@@ -348,11 +348,19 @@ def _rebuild(group) -> str:
 
 
 def is_placeholder_mesh(mesh) -> bool:
-    """True quando ``mesh`` é o quadro translúcido de um vínculo ausente."""
+    """True quando ``mesh`` é o quadro translúcido de um vínculo ausente.
+
+    Malhas adiadas não são placeholders (um placeholder é criado já com a
+    marca abaixo), e ler ``faces`` delas materializaria a geometria só para
+    responder à pergunta — 6 s na abertura fria, 29-11.
+    """
     if mesh is None:
         return False
     if getattr(mesh, "_is_link_placeholder", False):
         return True
+    from core.mesh import DeferredMesh
+    if type(mesh) is DeferredMesh:
+        return False
     faces = getattr(mesh, "faces", None)
     if not faces:
         return False
@@ -471,6 +479,103 @@ def rebuild_scene_links(scene, *, on_missing=None) -> dict:
     return stats
 
 
+def collect_pending(scene) -> list:
+    """``[(group, link)]`` dos vínculos que ainda precisam de geometria.
+
+    Usado pelo host quando abre um documento: a leitura dos arquivos da
+    biblioteca acontece fora da thread da UI; aqui só se caminha a árvore,
+    com :func:`_has_geometry` (que não materializa malhas adiadas).
+    """
+    out = []
+    if _REBUILDING[0]:
+        return out
+    for group in _iter_groups(getattr(scene, "groups", ()) or ()):
+        if not is_linked(group) or _has_geometry(group):
+            continue
+        link = link_of(group)
+        if link is not None:
+            out.append((group, link))
+    return out
+
+
+def _materialize_proto(proto) -> None:
+    """Constrói as malhas adiadas da definição AINDA no worker.
+
+    ``face_count`` evita construí-las só para decidir se a definição serve,
+    mas alguém precisa construí-las antes do primeiro paint: fazer isso ali
+    era o Weld de 6 s na thread da UI (29-11). Aqui só há objetos Python e
+    QVector3D — nenhum widget é tocado.
+    """
+    from core.mesh import DeferredMesh
+    mesh = getattr(proto, "mesh", None)
+    if type(mesh) is DeferredMesh:
+        len(mesh.faces)                # dispara o builder guardado no .igz
+    for child in getattr(proto, "children", ()) or ():
+        _materialize_proto(child)
+
+
+def load_pending(targets) -> list:
+    """Lê as definições de ``collect_pending``. Chamado em worker: não toca
+    ``scene`` nem widgets, só o cache de definições do módulo."""
+    out = []
+    for group, link in targets:
+        proto = _definition(link)
+        if proto is not None:
+            try:
+                _materialize_proto(proto)
+            except Exception:  # noqa: BLE001 - um proto quebrado vira stub
+                logger.exception("falha ao construir o vínculo %r", link)
+                proto = None
+        out.append((group, link, proto))
+    return out
+
+
+def apply_loaded(scene, loaded, *, on_missing=None) -> dict:
+    """Aplica na thread da UI o que :func:`load_pending` leu em segundo plano.
+
+    O grupo é procurado de novo na cena: outra aba pode ter sido aberta
+    enquanto o worker lia, e o resultado antigo deve ser descartado.
+    """
+    stats = {"rebuilt": 0, "missing": 0, "empty": 0,
+             "linked": len(loaded)}
+    present = {id(g) for g in _iter_groups(
+        getattr(scene, "groups", ()) or ())}
+    if _REBUILDING[0]:
+        return stats
+    _REBUILDING[0] = True
+    try:
+        for group, link, proto in loaded:
+            if id(group) not in present:
+                continue
+            if proto is None:
+                outcome = "missing"
+            elif not _has_geometry(proto):
+                outcome = "empty"
+            else:
+                group.mesh = proto.mesh
+                group.children = list(getattr(proto, "children", ()) or ())
+                group.component = True
+                if getattr(group, "xform", None) is None:
+                    from PySide6.QtGui import QMatrix4x4
+                    group.xform = QMatrix4x4()
+                outcome = "rebuilt"
+            stats[outcome] += 1
+            if outcome != "rebuilt":
+                logger.warning("vínculo de biblioteca %s: %r",
+                               "sem geometria" if outcome == "empty"
+                               else "não resolvido", link)
+                _show_placeholder(group, link)
+                if on_missing is not None:
+                    try:
+                        on_missing(group, link)
+                    except Exception:  # noqa: BLE001
+                        logger.exception("on_missing do vínculo falhou")
+    finally:
+        _REBUILDING[0] = False
+    _report(stats)
+    return stats
+
+
 def user_definition(entry: dict):
     """A geometria da definição do usuário, sem aplicar o ``xform`` da cena."""
     return _definition(link_from_entry(entry, library="user"))
@@ -552,8 +657,15 @@ def _iter_groups(groups):
 
 
 def _has_geometry(group) -> bool:
+    """Tem geometria — mas sem materializar uma malha adiada para saber.
+
+    ``face_count`` lê o número de faces guardado no ``.igz``; ``faces``
+    construiria todos os objetos (weld inclusivo) na thread que abriu o
+    documento.
+    """
+    from core.mesh import face_count
     mesh = getattr(group, "mesh", None)
-    if mesh is not None and getattr(mesh, "faces", None) and not is_placeholder_mesh(mesh):
+    if mesh is not None and face_count(mesh) and not is_placeholder_mesh(mesh):
         return True
     return any(_has_geometry(c)
                for c in getattr(group, "children", ()) or ())
@@ -797,6 +909,7 @@ __all__ = [
     "LINK_KEY", "IMPORT_LIBRARY", "link_of", "is_linked", "set_link",
     "clear_link", "materialize", "link_from_entry", "link_imported_group",
     "cache_root", "is_placeholder_mesh", "rebuild_group",
-    "rebuild_scene_links", "user_definition", "refresh_user_groups",
+    "rebuild_scene_links", "collect_pending", "load_pending",
+    "apply_loaded", "user_definition", "refresh_user_groups",
     "set_host_window", "mark_built_component", "mark_imported_groups",
 ]

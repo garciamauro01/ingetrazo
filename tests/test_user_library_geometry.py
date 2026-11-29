@@ -222,3 +222,87 @@ def test_component_thumbnail_dense_mesh_is_solid_and_preserves_deferred_mesh(tmp
         if img.pixelColor(x, y).alpha() < 240
     )
     assert holes_inside == 0
+
+
+def test_lazy_geometry_checks_leave_deferred_mesh_unbuilt(tmp_path,
+                                                          monkeypatch):
+    """Perguntar «é placeholder?» ou «tem geometria?» não pode custar o weld
+    de uma malha adiada na thread que abriu o documento."""
+    from PySide6.QtGui import QVector3D
+    from PySide6.QtWidgets import QApplication
+    from core import _native
+    from core.group import Group
+    from core.mesh import DeferredMesh, Mesh
+    from formats import igz
+
+    QApplication.instance() or QApplication([])
+    monkeypatch.setattr(_native, "wanted", lambda: True)
+
+    mesh = Mesh()
+    mesh.add_face([
+        QVector3D(0, 0, 0), QVector3D(1, 0, 0),
+        QVector3D(1, 1, 0), QVector3D(0, 1, 0),
+    ])
+    scene = Scene()
+    scene.groups.append(Group(mesh, name="Caixa"))
+    path = tmp_path / "caixa.igz"
+    igz.save_scene(scene, path, binary=True)
+
+    opened = Scene()
+    igz.load_into(opened, path)
+    group = opened.groups[0]
+    assert type(group.mesh) is DeferredMesh
+    assert library_links.is_placeholder_mesh(group.mesh) is False
+    assert type(group.mesh) is DeferredMesh
+    assert library_links._has_geometry(group) is True
+    assert type(group.mesh) is DeferredMesh
+
+    # No worker, a definição é construída por completo: o primeiro paint não
+    # paga o weld de uma malha recém-lida.
+    class _Proto:
+        mesh = group.mesh
+        children = ()
+
+    monkeypatch.setattr(library_links, "_definition", lambda _link: _Proto)
+    loaded = library_links.load_pending([(group, {"library": "user"})])
+    assert loaded[0][2] is _Proto
+    assert type(group.mesh) is not DeferredMesh
+
+
+def test_link_rebuild_can_be_deferred_to_a_worker(library, tmp_path):
+    """O host abre sem ler a biblioteca; a leição acontece no worker e a
+    aplicação, na UI. O chamador direto de ``load_into`` mantém o antigo
+    comportamento (vínculos prontos ao voltar)."""
+    from formats import igz
+
+    source = tmp_path / "sofa.obj"
+    _obj(source, 1)
+    entry = user_library.register(source, nombre="Sofá")
+    proto = component_loader.load_component(entry, strict=True).group
+    library_links.mark_built_component(proto, entry, library="user")
+
+    scene = Scene()
+    scene.groups.append(proto)
+    path = tmp_path / "cena.igz"
+    igz.save_scene(scene, path, binary=True)
+
+    library_links._DEF_CACHE.clear()
+    opened = Scene()
+    igz.load_into(opened, path, rebuild_links=False)
+    group = opened.groups[0]
+    assert library_links.is_linked(group)
+    pending = library_links.collect_pending(opened)
+    assert len(pending) == 1 and pending[0][0] is group
+
+    loaded = library_links.load_pending(pending)
+    assert len(loaded) == 1 and loaded[0][2] is not None
+    stats = library_links.apply_loaded(opened, loaded)
+    assert stats["rebuilt"] == 1
+    assert len(group.mesh.faces) == 1
+    assert library_links.collect_pending(opened) == []
+
+    # Sem o sinalizador, um leitor direto continua encontrando a geometria.
+    library_links._DEF_CACHE.clear()
+    plain = Scene()
+    igz.load_into(plain, path)
+    assert len(plain.groups[0].mesh.faces) == 1

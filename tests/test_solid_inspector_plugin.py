@@ -879,10 +879,12 @@ def test_hiding_the_tab_takes_the_colours_off(win):
 def test_showing_the_tab_inspects_again(win):
     panel = SolidInspectorPanel(win.viewport)
     panel.show()
+    QApplication.processEvents()               # refresh is queued off showEvent
     assert panel._table.item(0, 2).text() == "(empty)"
     panel.hide()
     _box(win.viewport.scene.mesh)               # the model changed meanwhile
     panel.show()
+    QApplication.processEvents()
     assert panel._table.item(0, 2).text().startswith("✔")
     panel.close()
 

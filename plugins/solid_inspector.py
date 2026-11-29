@@ -45,7 +45,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QVector3D
 from PySide6.QtWidgets import (
     QFrame,
@@ -681,6 +681,9 @@ class SolidInspectorPanel(QWidget):
         self._painted: list = []
         self._painted_matrix = None
         self._filling = False          # refresh() is rebuilding the table
+        self._refresh_pending = False  # showEvent queued a refresh
+        self._report_cache: dict = {}  # inspect_mesh per mesh revision
+        self._report_version = None
         self.setWindowTitle(tr("Solid Inspector"))
         self._build_ui()
         self.refresh()
@@ -698,8 +701,19 @@ class SolidInspectorPanel(QWidget):
 
     def showEvent(self, event) -> None:  # noqa: N802 — Qt override
         # The tab brought forward: the model may have changed meanwhile.
+        # Inspecting thousands of edges here froze the UI for 12 s (29-11),
+        # so the walk happens on the next event-loop turn, after the tab is
+        # on screen and the click that opened it has been answered.
         super().showEvent(event)
-        self.refresh()
+        self._refresh_pending = True
+        QTimer.singleShot(0, self, self._refresh_deferred)
+
+    def _refresh_deferred(self) -> None:
+        if not self._refresh_pending:
+            return
+        self._refresh_pending = False
+        if self.isVisible():
+            self.refresh()
 
     def hideEvent(self, event) -> None:  # noqa: N802 — Qt override
         # Another tab in front: the colours of a panel nobody sees would
@@ -885,10 +899,25 @@ class SolidInspectorPanel(QWidget):
         self._detail.setText(" ".join(parts))
 
     # ---- Data --------------------------------------------------------------
+    def _report_of(self, mesh, version) -> dict:
+        """``inspect_mesh`` memoised for this scene revision: opening the
+        tab on a big model walked every edge twice in one frame (12 s)."""
+        # ``version`` covers the group tree; ``_mut_serial`` covers edits made
+        # straight to a mesh (a repair, or a script) without bumping it.
+        key = (id(mesh), getattr(mesh, "_mut_serial", 0), version)
+        report = self._report_cache.get(key)
+        if report is None:
+            report = self._report_cache[key] = inspect_mesh(mesh)
+        return report
+
     def refresh(self) -> None:
         """Inspect everything again. The problem on screen is let go: what
         it pointed at may have changed."""
         scene = self._viewport.scene
+        version = getattr(scene, "version", None)
+        if self._report_version != version:
+            self._report_cache = {}
+            self._report_version = version
         current = self._selected_row()
         current_name = current["name"] if current else None
         self._rows = []
@@ -903,12 +932,12 @@ class SolidInspectorPanel(QWidget):
         self._rows.append({"name": active_name, "kind": "active",
                            "mesh": scene.mesh,
                            "matrix": _matrix_of(scene, scene.edit_group),
-                           "report": inspect_mesh(scene.mesh)})
+                           "report": self._report_of(scene.mesh, version)})
 
         # Every group, nested ones included (the one being edited is the
         # live row above; skip it here to avoid the duplicate).
         for row in _group_rows(scene):
-            row["report"] = inspect_mesh(row["mesh"])
+            row["report"] = self._report_of(row["mesh"], version)
             self._rows.append(row)
 
         table = self._table

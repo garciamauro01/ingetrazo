@@ -135,7 +135,10 @@ def load_group(path, *, matrix=None, name: str | None = None) -> Group:
         raise ComponentLoadError(str(exc)) from exc
 
     group = _scene_group(temp, name or p.stem)
-    if not group.mesh.faces and not group.children:
+    # ``faces`` would materialize a deferred mesh just to answer "is there
+    # anything here?" — a 6 s stall when a linked component was first read.
+    from core.mesh import face_count
+    if not face_count(group.mesh) and not group.children:
         raise ComponentLoadError("the file has no geometry")
 
     # OBJ took the matrix above; the others are turned/scaled after reading.

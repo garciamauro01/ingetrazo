@@ -7609,7 +7609,8 @@ class MainWindow(QMainWindow):
         try:
             try:
                 igz_format.load_into(self.viewport.scene,
-                                     slot if recovered else path, progress=cb)
+                                     slot if recovered else path, progress=cb,
+                                     rebuild_links=False)
             except Exception as exc:  # noqa: BLE001 - surface any IO/parse error to the user
                 dlg.close()
                 QMessageBox.critical(self, tr("Open failed"), str(exc))
@@ -7687,8 +7688,72 @@ class MainWindow(QMainWindow):
                 self._saved_version = self.viewport.scene.version
         self.viewport.notify_scene_changed()
         self._update_title()
+        self._defer_link_rebuild(self._doc)
         self.settle_heap()
         return True
+
+    def _defer_link_rebuild(self, doc) -> None:
+        """Load linked TrazoMob components off the UI thread.
+
+        A cold component read materialized a deferred mesh on the main
+        thread (6.2 s in the 29-11 freeze log). Only the file read and the
+        object build happen in the worker; the finished groups are put back
+        into the document's scene here, on the event loop. Each tab keeps
+        its own pending load: opening a second document quickly must not
+        lose the first one's components.
+        """
+        import logging
+        from concurrent.futures import ThreadPoolExecutor
+
+        from trazomob.integrations import library_links
+
+        if doc is None:
+            return
+        scene = doc.viewport.scene
+        old = getattr(doc, "_link_timer", None)
+        if old is not None:
+            old.stop()
+            old.deleteLater()
+        doc._link_timer = None
+        try:
+            targets = library_links.collect_pending(scene)
+        except Exception:  # noqa: BLE001 - a broken link must not block opening
+            logging.getLogger(__name__).exception("could not collect library links")
+            return
+        if not targets:
+            return
+        pool = getattr(self, "_link_pool", None)
+        if pool is None:
+            pool = self._link_pool = ThreadPoolExecutor(
+                max_workers=1, thread_name_prefix="MobTrazoLinks")
+        future = pool.submit(library_links.load_pending, targets)
+
+        timer = QTimer(self)
+        doc._link_timer = timer
+
+        def _apply_when_ready():
+            if doc not in self._documents:     # its tab was closed meanwhile
+                timer.stop()
+                timer.deleteLater()
+                return
+            if not future.done():
+                return
+            timer.stop()
+            timer.deleteLater()
+            doc._link_timer = None
+            try:
+                loaded = future.result()
+                stats = library_links.apply_loaded(scene, loaded)
+                if stats["rebuilt"] or stats["missing"] or stats["empty"]:
+                    # The scene changed after the opening snapshot: refresh
+                    # the render caches without marking the document dirty.
+                    scene.bump_view()
+            except Exception:  # noqa: BLE001 - links are optional
+                logging.getLogger(__name__).exception("could not apply library links")
+            doc.viewport.notify_scene_changed()
+
+        timer.timeout.connect(_apply_when_ready)
+        timer.start(30)
 
     #: Young-generation threshold: how many net allocations between
     #: collector passes. Python's default (2000) made the incremental

@@ -4207,23 +4207,28 @@ class Viewport(QOpenGLWidget):
         ``progress(fraction, text)`` called a few times a second — what the
         first paint would otherwise do in one go: 55 s on a model of 21 406
         placements, long enough for the desktop to call IngeTrazo «not
-        responding» (Marco, 01-10, #158). Pure NumPy, no GL needed."""
+        responding» (Marco, 01-10, #158). The NumPy chunks come first; the
+        GPU objects prototypes need (VBOs, VAOs, textures and the instance
+        matrices of the unculled pass) are uploaded here too, while the
+        progress dialog still pumps events — a first paint that decoded
+        textures and allocated buffers froze the UI for 5.7 s (29-11)."""
         import time
         groups = self._placements()
         n = max(1, len(groups))
         from views import array_bake
         array_bake.prefetch(g.mesh for g in groups)
         last = time.monotonic()
-        done: set = set()
+        done: dict = {}                 # prototype key -> (mesh, paint)
         for i, g in enumerate(groups):
             if getattr(g, "billboard", False):
                 continue
             try:
                 if getattr(g, "xform", None) is not None:
-                    key = (id(g.mesh), _material_sig(_paint_of(self, g)))
+                    paint = _paint_of(self, g)
+                    key = (id(g.mesh), _material_sig(paint))
                     if key not in done:
-                        done.add(key)
-                        self._proto_base_chunk(g.mesh, _paint_of(self, g))
+                        done[key] = (g.mesh, paint)
+                        self._proto_base_chunk(g.mesh, paint)
                     if not self._instanced_eligible(g):
                         self._group_chunk(g)
                 else:
@@ -4234,6 +4239,61 @@ class Viewport(QOpenGLWidget):
             if progress is not None and now - last > 0.25:
                 progress(i / n, "Preparing the drawing…")
                 last = now
+        self._warm_drawing_gpu(done.values(), progress, last)
+
+    def _warm_drawing_gpu(self, prototypes, progress=None, last=0.0) -> None:
+        """Upload what the first paint would otherwise build inside one
+        frame: each prototype's static buffers and VAOs, every texture its
+        textured runs name, and the matrix buffer of the unculled instanced
+        pass (the shadow/section gather, which uses ``_frame_planes=None``).
+
+        All of it needs a current GL context and runs here, under the
+        opening progress dialog, with ``progress`` pumping Qt events. A
+        failure is left to the paint pass, which retries gracefully.
+        """
+        import time
+        if getattr(self, "_program", None) is None:
+            return
+        ctx = self.context()
+        if ctx is None or not ctx.isValid():
+            return
+        self.makeCurrent()
+        try:
+            last = last or time.monotonic()
+
+            def tick():
+                nonlocal last
+                now = time.monotonic()
+                if progress is not None and now - last > 0.25:
+                    progress(1.0, "Preparing the drawing…")
+                    last = now
+
+            for mesh, paint in prototypes:
+                try:
+                    entry = self._ensure_proto_draw(mesh, paint)
+                    for (path, _shade), _start, _count in entry["tex_runs"]:
+                        self._get_texture(path)
+                except Exception:       # noqa: BLE001, S110 - paint retries
+                    pass
+                tick()
+            saved = getattr(self, "_frame_planes", None)
+            self._frame_planes = None          # gather WITHOUT camera culling
+            try:
+                by_proto = self._gather_instanced()
+                for mesh, paint, batch, mirrored in by_proto.values():
+                    try:
+                        entry = self._proto_view(
+                            self._ensure_proto_draw(mesh, paint), mirrored)
+                        self._update_inst_matrices(entry, batch)
+                    except Exception:   # noqa: BLE001, S110 - paint retries
+                        pass
+                    tick()
+            finally:
+                self._frame_planes = saved
+        finally:
+            if progress is not None:
+                progress(1.0, "Preparing the drawing…")
+            self.doneCurrent()
 
     def _placement_bbox(self, g):
         """World AABB of an instanced placement from its PROTOTYPE's local
