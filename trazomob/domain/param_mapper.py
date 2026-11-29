@@ -37,6 +37,14 @@ def extract_ui_module_params(form_owner: Any, base_params: dict[str, Any] | None
     if hasattr(form_owner, "sp_divisoes"):
         params["num_divisoes"] = int(form_owner.sp_divisoes.value())
 
+    # Armário Maleiro Tamponado: controles exclusivos da barra lateral
+    if str(params.get("tipo", "")).lower() == "armario_maleiro_tamponado":
+        if hasattr(form_owner, "sp_num_caixas"):
+            params["num_caixas"] = max(2, min(4, int(form_owner.sp_num_caixas.value())))
+        if hasattr(form_owner, "cb_modo_caixaria"):
+            modo_cx = str(form_owner.cb_modo_caixaria.currentData() or "isoladas").lower()
+            params["modo_caixaria"] = "unica" if modo_cx == "unica" else "isoladas"
+
     esp_mm = 15.0
     if hasattr(form_owner, "cb_espessura"):
         try:
@@ -336,6 +344,18 @@ def populate_ui_from_module(form_owner: Any, params: dict[str, Any]) -> None:
         form_owner.sp_prateleiras.setValue(int(params.get("num_prateleiras", params.get("divisoes_horiz", 1))))
     if hasattr(form_owner, "sp_divisoes") and ("num_divisoes" in params or "divisoes_vert" in params):
         form_owner.sp_divisoes.setValue(int(params.get("num_divisoes", params.get("divisoes_vert", 0))))
+
+    # Armário Maleiro Tamponado
+    if tipo == "armario_maleiro_tamponado":
+        if hasattr(form_owner, "sp_num_caixas"):
+            form_owner.sp_num_caixas.setValue(
+                max(2, min(4, int(params.get("num_caixas", 2))))
+            )
+        if hasattr(form_owner, "cb_modo_caixaria"):
+            modo_cx = str(params.get("modo_caixaria", "isoladas")).lower()
+            dado_cx = "unica" if modo_cx == "unica" else "isoladas"
+            idx_cx = form_owner.cb_modo_caixaria.findData(dado_cx)
+            form_owner.cb_modo_caixaria.setCurrentIndex(idx_cx if idx_cx >= 0 else 0)
 
     # Fundo do Móvel (TrazoMob)
     if hasattr(form_owner, "cb_tipo_fundo"):

@@ -59,6 +59,8 @@ UI_TABS_CONTRACT: Mapping[str, TabContract] = {
             "cb_lado_gaveteiro",
             "sp_prateleiras",
             "sp_divisoes",
+            "sp_num_caixas",
+            "cb_modo_caixaria",
             "sp_rodape",
             "cb_tipo_fundo",
             "cb_esp_fundo",

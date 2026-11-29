@@ -288,6 +288,36 @@ class SidebarFrentesMixin:
         for w in self._cama_colmeia_sidebar_widgets:
             w.setVisible(False)
 
+        # --- Armário Maleiro Tamponado (armario_maleiro_tamponado) ---
+        self.lbl_maleiro_section = QLabel("<b>🗄️ Armário Maleiro Tamponado:</b>")
+        self.sec_frentes.form_layout.addRow(self.lbl_maleiro_section)
+
+        self.sp_num_caixas = QSpinBox()
+        self.sp_num_caixas.setRange(2, 4)
+        self.sp_num_caixas.setValue(2)
+        self.sp_num_caixas.setToolTip(
+            tr("Quantidade de caixas superiores do armário maleiro (2 a 4).")
+        )
+        self.lbl_num_caixas = QLabel(tr("Caixas:"))
+        self.sec_frentes.form_layout.addRow(self.lbl_num_caixas, self.sp_num_caixas)
+
+        self.cb_modo_caixaria = QComboBox()
+        self.cb_modo_caixaria.addItem(tr("Isoladas"), "isoladas")
+        self.cb_modo_caixaria.addItem(tr("Caixa Única"), "unica")
+        self.cb_modo_caixaria.setToolTip(
+            tr("Isoladas: cada caixa tem laterais próprias. Caixa Única: divisórias internas compartilhadas.")
+        )
+        self.lbl_modo_caixaria = QLabel(tr("Modo da Caixaria:"))
+        self.sec_frentes.form_layout.addRow(self.lbl_modo_caixaria, self.cb_modo_caixaria)
+
+        self._armario_maleiro_sidebar_widgets = [
+            self.lbl_maleiro_section,
+            self.lbl_num_caixas, self.sp_num_caixas,
+            self.lbl_modo_caixaria, self.cb_modo_caixaria,
+        ]
+        for w in self._armario_maleiro_sidebar_widgets:
+            w.setVisible(False)
+
         # --- Elementos Internos & Rodapé ---
         self.sp_qtd_elem = QSpinBox()
         self.sp_qtd_elem.setRange(0, 8)

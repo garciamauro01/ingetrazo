@@ -478,3 +478,42 @@ def test_elevacao_load_and_apply(qapp):
 
     panel.load_module(rebuilt)
     assert panel.sp_elevacao.value() == 250
+
+
+# ── 8. Aba 2 (Estrutura): caixaria do armário maleiro ─────────────────────────
+
+def test_armario_maleiro_caixaria_ui_round_trip(qapp):
+    panel, scene, _ = _make_panel(qapp)
+    mod = CabinetBuilder.build_module_group({
+        "tipo": "armario_maleiro_tamponado",
+        "largura": 2000.0,
+        "altura": 2400.0,
+        "profundidade": 650.0,
+        "rodape": 100.0,
+    })
+    scene.groups.append(mod)
+    scene.selection = {mod}
+
+    panel.load_module(mod)
+    assert not panel.lbl_num_caixas.isHidden()
+    assert not panel.cb_modo_caixaria.isHidden()
+    assert panel.sp_num_caixas.minimum() == 2
+    assert panel.sp_num_caixas.maximum() == 4
+    assert panel.sp_num_caixas.value() == 2
+    assert panel.cb_modo_caixaria.currentData() == "isoladas"
+
+    panel.sp_num_caixas.setValue(3)
+    panel.cb_modo_caixaria.setCurrentIndex(panel.cb_modo_caixaria.findData("unica"))
+    panel._apply_changes_to_selected()
+
+    rebuilt = list(scene.selection)[0]
+    params = rebuilt.ext["trazomob_module"]
+    assert params["num_caixas"] == 3
+    assert params["modo_caixaria"] == "unica"
+    nomes = [c.name for c in rebuilt.children]
+    assert "Caixa Única - Base Inferior" in nomes
+    assert len([n for n in nomes if "Divisória Vertical" in n]) == 2
+
+    panel.load_module(rebuilt)
+    assert panel.sp_num_caixas.value() == 3
+    assert panel.cb_modo_caixaria.currentData() == "unica"

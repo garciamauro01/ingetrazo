@@ -14,6 +14,10 @@ follow [SemVer](https://semver.org).
   correspondiente o abrir la carpeta en el explorador. Las carpetas siguen en
   `<cache>/IngeTrazo/trazomob_renders`; los renders consecutivos en el mismo
   segundo ya no se sobrescriben.
+- **Parámetros del Armário Maleiro Tamponado en la barra lateral**: la pestaña
+  «🚪 Estructura» muestra «Caixas» (2 a 4) y «Modo da Caixaria» (isoladas o
+  caixa única) solo para `armario_maleiro_tamponado`. Los valores se guardan en
+  `num_caixas` y `modo_caixaria` y reconstruyen el módulo al aplicar.
 
 ### Cambiado
 

@@ -659,6 +659,11 @@ class SidebarModuleLoaderMixin:
                 for w in self._cama_colmeia_sidebar_widgets:
                     w.setVisible(tipo == "cama_colmeia")
 
+            if hasattr(self, "_armario_maleiro_sidebar_widgets"):
+                is_maleiro = (tipo == "armario_maleiro_tamponado")
+                for w in self._armario_maleiro_sidebar_widgets:
+                    w.setVisible(is_maleiro)
+
             if is_canto_l_asa:
                 if hasattr(self, "lbl_larg_asa_esq"):
                     self.lbl_larg_asa_esq.setVisible(True)

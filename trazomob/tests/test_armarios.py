@@ -69,3 +69,33 @@ def test_armario_maleiro_tamponado_respeita_material_de_tamponamento():
     assert len(tamponamentos) == 2
     assert all(t.ext["trazomob"]["material"] == "MDF Grafite" for t in tamponamentos)
 
+
+def test_armario_maleiro_tamponado_num_caixas_e_modo_de_caixaria():
+    isoladas = _modulo(
+        "armario_maleiro_tamponado",
+        num_caixas=3,
+        modo_caixaria="isoladas",
+    )
+    bases = [c.name for c in isoladas.children if c.name.endswith(" - Base Inferior")]
+    assert bases == [f"Caixa {i} - Base Inferior" for i in (1, 2, 3)]
+
+    unica = _modulo(
+        "armario_maleiro_tamponado",
+        num_caixas=3,
+        modo_caixaria="unica",
+    )
+    nomes = [c.name for c in unica.children]
+    assert "Caixa Única - Base Inferior" in nomes
+    assert [n for n in nomes if "Divisória Vertical" in n] == [
+        "Caixa Única - Divisória Vertical 1",
+        "Caixa Única - Divisória Vertical 2",
+    ]
+    assert len([n for n in nomes if "Divisória Maleiro Vão" in n]) == 3
+
+
+def test_armario_maleiro_tamponado_limita_num_caixas_a_2_e_4():
+    for solicitado, esperado in ((1, 2), (9, 4)):
+        mod = _modulo("armario_maleiro_tamponado", num_caixas=solicitado)
+        bases = [c for c in mod.children if c.name.endswith(" - Base Inferior")]
+        assert len(bases) == esperado
+
