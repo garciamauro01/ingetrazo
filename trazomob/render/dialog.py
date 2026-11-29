@@ -4,10 +4,18 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QEventLoop, Qt
-from PySide6.QtGui import QPainter, QPixmap, QWheelEvent
+from PySide6.QtCore import QEventLoop, QSize, QUrl, Qt, Signal
+from PySide6.QtGui import (
+    QDesktopServices,
+    QIcon,
+    QImageReader,
+    QPainter,
+    QPixmap,
+    QWheelEvent,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -22,6 +30,8 @@ from PySide6.QtWidgets import (
     QGraphicsView,
     QHBoxLayout,
     QLabel,
+    QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QProgressBar,
     QPushButton,
@@ -99,6 +109,119 @@ class ZoomablePreviewView(QGraphicsView):
             self.resetTransform()
             self._zoom_factor = 1.0
             self.centerOn(pixmap_item)
+
+
+class RenderHistoryDialog(QDialog):
+    """Histórico das pastas de render: ver a imagem, abrir o `.blend` daquela
+    renderização ou abrir a pasta no explorador."""
+
+    image_selected = Signal(str)
+    blend_selected = Signal(str)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("🕘 TrazoMob — Histórico de Renderizações")
+        self.setMinimumSize(640, 420)
+        lay = QVBoxLayout(self)
+        self.list = QListWidget()
+        self.list.currentItemChanged.connect(self._on_current)
+        self.list.itemDoubleClicked.connect(self._view_image)
+        lay.addWidget(self.list, 1)
+        self.details = QLabel()
+        self.details.setWordWrap(True)
+        self.details.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lay.addWidget(self.details)
+        row = QHBoxLayout()
+        self.btn_image = QPushButton("🖼️ Ver imagem")
+        self.btn_image.clicked.connect(self._view_image)
+        self.btn_blend = QPushButton("🟠 Abrir no Blender")
+        self.btn_blend.clicked.connect(self._open_blend)
+        self.btn_folder = QPushButton("📁 Abrir pasta")
+        self.btn_folder.clicked.connect(self._open_folder)
+        close = QPushButton("Fechar")
+        close.clicked.connect(self.reject)
+        for button in (self.btn_image, self.btn_blend, self.btn_folder, close):
+            row.addWidget(button)
+        lay.addLayout(row)
+        self._fill()
+
+    @staticmethod
+    def _label(entry) -> str:
+        try:
+            when = datetime.strptime(entry.stamp[:17],
+                                     "%Y%m%d-%H%M%S").strftime("%d/%m/%Y %H:%M:%S")
+        except ValueError:
+            when = entry.stamp
+        preset = entry.job.get("preset")
+        engine = entry.job.get("engine")
+        w, h = entry.job.get("width"), entry.job.get("height")
+        parts = [when]
+        if preset:
+            parts.append(str(preset))
+        if engine:
+            parts.append(str(engine).upper())
+        if w and h:
+            parts.append(f"{w}×{h}")
+        return "  •  ".join(parts)
+
+    def _fill(self) -> None:
+        from .history import list_renders
+        self.list.clear()
+        for entry in list_renders():
+            item = QListWidgetItem(self._label(entry))
+            item.setData(Qt.ItemDataRole.UserRole, entry)
+            if entry.image is not None:
+                # Decodifica uma miniatura, não a imagem inteira: o histórico
+                # pode ter dezenas de PNGs de 4K e não pode travar a UI.
+                reader = QImageReader(str(entry.image))
+                reader.setScaledSize(QSize(96, 96))
+                thumb = reader.read()
+                if not thumb.isNull():
+                    item.setIcon(QIcon(QPixmap.fromImage(thumb).scaled(
+                        96, 54, Qt.KeepAspectRatio, Qt.SmoothTransformation)))
+            self.list.addItem(item)
+        if self.list.count():
+            self.list.setCurrentRow(0)
+        else:
+            self.details.setText(
+                "Nenhuma renderização encontrada. Clique em Iniciar Render "
+                "Foto-Realista para criar a primeira.")
+
+    def _entry(self):
+        item = self.list.currentItem()
+        return item.data(Qt.ItemDataRole.UserRole) if item is not None else None
+
+    def _on_current(self, *_args) -> None:
+        entry = self._entry()
+        if entry is None:
+            self.details.setText("")
+        else:
+            files = [entry.folder.name]
+            if entry.image is not None:
+                files.append("imagem")
+            if entry.blend is not None:
+                files.append("cena .blend")
+            self.details.setText(f"{entry.folder}\n" + " | ".join(files))
+        self.btn_image.setEnabled(entry is not None and entry.image is not None)
+        self.btn_blend.setEnabled(entry is not None and entry.blend is not None)
+        self.btn_folder.setEnabled(entry is not None)
+
+    def _view_image(self, *_args) -> None:
+        entry = self._entry()
+        if entry is not None and entry.image is not None:
+            self.image_selected.emit(str(entry.image))
+            self.accept()
+
+    def _open_blend(self, *_args) -> None:
+        entry = self._entry()
+        if entry is not None and entry.blend is not None:
+            self.blend_selected.emit(str(entry.blend))
+            self.accept()
+
+    def _open_folder(self, *_args) -> None:
+        entry = self._entry()
+        if entry is not None:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(entry.folder)))
 
 
 class TrazoMobRenderDialog(QDialog):
@@ -320,6 +443,13 @@ class TrazoMobRenderDialog(QDialog):
         self.btn_open_blender.clicked.connect(self._open_in_blender)
         h_status.addWidget(self.btn_open_blender)
 
+        self.btn_history = QPushButton("🕘 Histórico...")
+        self.btn_history.setToolTip(
+            "Ver renderizações anteriores, a imagem e a cena do Blender de cada uma."
+        )
+        self.btn_history.clicked.connect(self._show_history)
+        h_status.addWidget(self.btn_history)
+
         view_layout.addLayout(h_status)
 
         self.progress_bar = QProgressBar()
@@ -375,6 +505,7 @@ class TrazoMobRenderDialog(QDialog):
 
         self.btn_render.setEnabled(False)
         self.btn_render_all.setEnabled(False)
+        self.btn_open_blender.setEnabled(False)
         self.btn_cancel.setVisible(True)
         self.btn_cancel.setCursor(Qt.ArrowCursor)
         self.btn_save.setEnabled(False)
@@ -453,6 +584,7 @@ class TrazoMobRenderDialog(QDialog):
 
         self.btn_render.setEnabled(False)
         self.btn_render_all.setEnabled(False)
+        self.btn_open_blender.setEnabled(False)
         self.btn_cancel.setVisible(True)
         self.btn_cancel.setCursor(Qt.ArrowCursor)
         self.btn_save.setEnabled(False)
@@ -617,6 +749,7 @@ class TrazoMobRenderDialog(QDialog):
         self._set_busy_cursor(False)
         self.btn_render.setEnabled(True)
         self.btn_render_all.setEnabled(True)
+        self.btn_open_blender.setEnabled(True)
         self.btn_cancel.setVisible(False)
         self.progress_bar.setVisible(False)
 
@@ -651,31 +784,50 @@ class TrazoMobRenderDialog(QDialog):
         self.lbl_status.setText("❌ Falha na renderização.")
         QMessageBox.warning(self, "Render Foto-Realista", err_msg)
 
+    def _launch_blender(self, blend_path: str) -> bool:
+        blender_exe = self._engine.get_blender_executable()
+        if not blender_exe:
+            QMessageBox.warning(self, "Abrir no Blender", "Executável do Blender não encontrado.")
+            return False
+        if not os.path.isfile(blend_path):
+            QMessageBox.warning(self, "Abrir no Blender", "O arquivo .blend da cena não foi encontrado.")
+            return False
+        import subprocess
+        subprocess.Popen([blender_exe, str(blend_path)])
+        return True
+
     def _on_prepare_finished(self, blend_path: str):
         self._reset_buttons()
         self.lbl_status.setText("✅ Cena preparada! Abrindo no Blender...")
-        blender_exe = self._engine.get_blender_executable()
-        if not blender_exe:
-            QMessageBox.warning(self, "Abrir no Blender", "Executável do Blender não encontrado.")
-            return
-        if not os.path.isfile(blend_path):
-            QMessageBox.warning(self, "Abrir no Blender", "O arquivo .blend da cena não foi encontrado.")
-            return
-        import subprocess
-        subprocess.Popen([blender_exe, blend_path])
+        self._launch_blender(blend_path)
 
     def _open_in_blender(self):
-        blender_exe = self._engine.get_blender_executable()
-        if not blender_exe:
-            QMessageBox.warning(self, "Abrir no Blender", "Executável do Blender não encontrado.")
-            return
-        if self._current_image_path:
-            blend_file = Path(self._current_image_path).parent / "cena_marcenaria_trazomob.blend"
-            if blend_file.exists():
-                import subprocess
-                subprocess.Popen([blender_exe, str(blend_file)])
-                return
+        # Exatamente o mesmo caminho do botão Render: a cena é exportada com
+        # os controles atuais (câmera, preset, luzes, materiais, resolução) e
+        # só depois aberta no Blender. Reaproveitar um .blend antigo poderia
+        # mostrar uma cena diferente da que está no diálogo.
         self._start_render(prepare_only=True)
+
+    def _show_history(self):
+        dlg = RenderHistoryDialog(self)
+        dlg.image_selected.connect(self._load_history_image)
+        dlg.blend_selected.connect(self._launch_blender)
+        dlg.exec()
+
+    def _load_history_image(self, img_path: str):
+        if not os.path.isfile(img_path):
+            return
+        pix = QPixmap(img_path)
+        if pix.isNull():
+            return
+        self._current_image_path = img_path
+        self._pix_item.setPixmap(pix)
+        self.scene.setSceneRect(self._pix_item.boundingRect())
+        self.view.fit_image(self._pix_item)
+        self.btn_save.setEnabled(True)
+        self.btn_open_blender.setEnabled(True)
+        self.lbl_status.setText(
+            f"🕘 Render anterior carregado: {Path(img_path).parent.name}")
 
     def _save_image(self):
         if not self._current_image_path or not os.path.isfile(self._current_image_path):

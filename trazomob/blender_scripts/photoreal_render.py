@@ -1847,6 +1847,20 @@ def main():
         except Exception:
             pass
 
+    # Ao abrir o .blend no Blender (botão "Abrir no Blender"), a vista 3D
+    # deve mostrar exatamente o enquadramento usado no render, não a
+    # perspectiva livre padrão do Blender.
+    try:
+        for screen in bpy.data.screens:
+            for area in screen.areas:
+                if area.type != "VIEW_3D":
+                    continue
+                for space in area.spaces:
+                    if space.type == "VIEW_3D" and space.region_3d is not None:
+                        space.region_3d.view_perspective = "CAMERA"
+    except Exception:
+        pass
+
     # Salva o arquivo .blend completo para inspeção direta se solicitado
     blend_path = job.get("blend_file")
     if blend_path:

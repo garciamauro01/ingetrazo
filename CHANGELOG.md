@@ -8,7 +8,19 @@ follow [SemVer](https://semver.org).
 
 ### Añadido
 
-- (Nada todavía.)
+- **Historial de renderizados de TrazoMob**: el botón «🕘 Histórico...» lista
+  las carpetas fechadas creadas por cada render, con miniaturas, los parámetros
+  del trabajo y acciones para ver la imagen anterior, abrir la escena `.blend`
+  correspondiente o abrir la carpeta en el explorador. Las carpetas siguen en
+  `<cache>/IngeTrazo/trazomob_renders`; los renders consecutivos en el mismo
+  segundo ya no se sobrescriben.
+
+### Cambiado
+
+- **«Abrir no Blender»**: prepara la escena actual con los mismos controles que
+  «Renderizar» (cámara, resolución, iluminación, materiales y selección) en vez
+  de reabrir un `.blend` anterior. El archivo guardado abre las vistas 3D en
+  modo cámara, igual que el encuadre del render.
 
 ## [0.1] — 2026-11-29
 

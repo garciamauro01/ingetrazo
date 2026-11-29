@@ -460,7 +460,8 @@ O TrazoMob possui integração nativa com o **Blender Cycles / EEVEE Next** (`re
    - **Amostras e Resolução:** 4 níveis (*Rápido (Prévia)*, *Média*, *Alta Definição (Cliente)*, *Ultra / 4K*) e resolução selecionável entre **`Aspecto da Janela 3D (Idêntico ao Viewport)`**, HD, Full HD, 2K ou 4K.
    - **Recursos Especiais:** **Corrigir Verticais (Perspectiva 2 Pontos)**, **🏛️ Maquete Branca / Clay Render** (estudo volumétrico em gesso fosco), **🎯 Renderizar Apenas Seleção** e **Sombra do Sol** ajustável de `0.5 °` (dura) a `15.0 °` (suave).
 4. Clique em **🚀 Iniciar Render Foto-Realista** (vista atual) ou **📸 Renderizar Todas as Cenas (Lote)** (Batch Render de todas as Cenas/Páginas do projeto).
-5. No visualizador à direita, inspecione o resultado com **Zoom (Scroll/Botões)**, **Pan**, **🔍 100% (1:1)** e **⛶ Ajustar à Tela**, e depois utilize **💾 Salvar Imagem...** ou **🟠 Abrir no Blender...**.
+5. No visualizador à direita, inspecione o resultado com **Zoom (Scroll/Botões)**, **Pan**, **🔍 100% (1:1)** e **⛶ Ajustar à Tela**, e depois utilize **💾 Salvar Imagem...** ou **🟠 Abrir no Blender...**. O botão **Abrir no Blender** prepara a cena com os ajustes atuais do diálogo (o mesmo preparo de **Render**), de modo que a cena aberta no Blender corresponde ao enquadramento e às luzes usadas no render.
+6. Cada render cria uma pasta própria em `%LOCALAPPDATA%/IngeTrazo/trazomob_renders` (ou o cache equivalente no Linux/macOS) com a imagem, a cena `.blend` e os parâmetros do trabalho. Use **🕘 Histórico...** para rever essas renderizações, carregar uma imagem anterior no visualizador, abrir a cena do Blender correspondente ou abrir a pasta no explorador.
 
 ---
 

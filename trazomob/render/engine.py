@@ -313,11 +313,15 @@ class TrazoMobRenderEngine(QObject):
 
         self.progress_updated.emit(-1, "⏳ Preparando geometria e texturas da cena...")
 
-        # Cria pasta temporária exclusiva para este render
+        # Cria pasta exclusiva para este render, dentro da raiz que o
+        # histórico também lê. Dois renders na mesma segunda não se pisam.
+        from .history import renders_root
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        from PySide6.QtCore import QStandardPaths
-        base_cache = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericCacheLocation)
-        work_dir = Path(base_cache) / "IngeTrazo" / "trazomob_renders" / stamp
+        work_dir = renders_root() / stamp
+        suffix = 2
+        while work_dir.exists():
+            work_dir = renders_root() / f"{stamp}-{suffix}"
+            suffix += 1
         work_dir.mkdir(parents=True, exist_ok=True)
 
         # Inicia a preparação e exportação do GLB numa QThread dedicada para não travar a UI
