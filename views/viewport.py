@@ -5878,6 +5878,30 @@ class Viewport(QOpenGLWidget):
         self._kept_tops_memo = None
         self._slot_layout = None          # holds its gone objects
 
+    def forget_linked_placements(self, groups=()) -> None:
+        """Forget the placement-keyed caches after a late library link.
+
+        ``apply_loaded`` swaps a placeholder's mesh and children on the UI
+        thread, but a link is a view-only change: the host calls
+        ``scene.bump_view()``, so ``content_version`` stays put. The epoch's
+        cheap shortcut (``content_version`` + group count) therefore kept
+        answering with the PRE-link epoch, and every pass keyed on it kept
+        drawing the empty placeholders — the counter reached 19/19 while the
+        scene stayed blank. Drop the shortcut and the caches it feeds, plus
+        the chunks of the groups whose mesh was replaced.
+        """
+        self._epoch_memo = None
+        self._epoch_same = None
+        self._epoch_frozen_base = None
+        self._placements_memo = None
+        self._proto_draw_fast = None
+        for name in ("_group_chunks", "_inst_chunks"):
+            cache = getattr(self, name, None)
+            if isinstance(cache, dict):
+                for group in groups or ():
+                    cache.pop(id(group), None)
+        self.update()
+
     def reset_texture_cache(self) -> None:
         """Return the document's cached GL textures to the driver.
 

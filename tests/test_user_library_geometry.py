@@ -237,6 +237,9 @@ def test_lazy_geometry_checks_leave_deferred_mesh_unbuilt(tmp_path,
 
     QApplication.instance() or QApplication([])
     monkeypatch.setattr(_native, "wanted", lambda: True)
+    # Este teste exerce o caminho Python: sem motor, o worker precisa
+    # construir a malha para o primeiro paint não pagar o weld na UI.
+    monkeypatch.setattr(_native, "native", None)
 
     mesh = Mesh()
     mesh.add_face([
@@ -327,3 +330,35 @@ def test_load_pending_publishes_each_ready_link(monkeypatch):
     assert [item[1]["id"] for item in ready] == ["a", "b"]
     assert loaded == ready
     assert all(item[2] is proto for item in ready)
+
+
+def test_late_link_rebuild_rekeys_placements():
+    """Trocar a malha do marcador sem mudar ``content_version`` não pode
+    deixar a época dos placements presa na cena vazia que abriu o projeto."""
+    from PySide6.QtWidgets import QApplication
+    from core.group import Group
+    from core.mesh import Mesh
+    from core.scene import Scene
+    from views.viewport import Viewport
+
+    QApplication.instance() or QApplication([])
+    vp = Viewport()
+    scene = Scene()
+    vp.scene = scene
+    group = Group(Mesh(), name="Vinculo")
+    scene.groups.append(group)
+
+    before = vp._placements_epoch()
+    vp._placements_memo = ("stale", list(scene.groups))
+    vp._group_chunks = {id(group): {"mesh": group.mesh}}
+
+    # ``apply_loaded`` troca a malha do marcador; ``bump_view`` é só de vista.
+    group.mesh = Mesh()
+    scene.bump_view()
+    vp.forget_linked_placements([group])
+
+    assert vp._epoch_memo is None
+    assert vp._epoch_same is None
+    assert vp._placements_memo is None
+    assert id(group) not in vp._group_chunks
+    assert vp._placements_epoch() != before

@@ -165,9 +165,9 @@ jobs:
       # Cada firma espera a que Marco la apruebe en app.signpath.io. Sin el
       # secret (forks) se salta y sale sin firmar, como antes. El secret
       # solo lo ve este paso y el de SignPath, no pip ni PyInstaller.
-      # La política va en la variable SIGNPATH_POLICY del repo:
-      # test-signing hasta que llegue el certificado de release (08-10 en
-      # «CSR pending»), luego release-signing.
+      # La política va en la variable SIGNPATH_POLICY del repo. Publicar
+      # (tag o «publicar») EXIGE release-signing: con test-signing Windows no
+      # confía en el archivo y Smart App Control puede bloquearlo (#566).
       - name: ¿Hay firma?
         id: firma
         shell: bash
@@ -176,17 +176,26 @@ jobs:
           POLICY: ${{ vars.SIGNPATH_POLICY }}
           PUBLICAR: ${{ inputs.publicar }}
         run: |
-          if [ -z "$TOKEN" ]; then
-            echo "Sin SIGNPATH_API_TOKEN: sale sin firmar"
-          elif [[ ( "$GITHUB_REF" == refs/tags/* || "$PUBLICAR" == true ) && "$POLICY" != release-signing ]]; then
-            # (Lanzado a mano con «publicar»: igual que un tag. Los archivos
-            # de la 0.5.8 se reemplazaron con builds a mano y salieron con
-            # el certificado de prueba, #566.)
-            # Una release con el certificado de prueba no sirve: Windows no
-            # confía en él. Mejor sin firmar, como antes.
-            echo "::warning::Release sin SIGNPATH_POLICY=release-signing: sale sin firmar"
-          else
+          PUBLICANDO=false
+          if [[ "$GITHUB_REF" == refs/tags/* || "$PUBLICAR" == true ]]; then
+            PUBLICANDO=true
+          fi
+          if "$PUBLICANDO"; then
+            # Un tag o un build con «publicar» reemplaza los assets de una
+            # release: sin el certificado de release NO debe continuar (#566).
+            if [ -z "$TOKEN" ]; then
+              echo "::error::Publicación sin SIGNPATH_API_TOKEN: no se puede firmar"
+              exit 1
+            fi
+            if [ "$POLICY" != "release-signing" ]; then
+              echo "::error::Publicación exige SIGNPATH_POLICY=release-signing (valor: '$POLICY')"
+              exit 1
+            fi
             echo "on=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$TOKEN" ] && [ "$POLICY" = "release-signing" ]; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sin firma: build de prueba (sin publicar)"
           fi
 
       # La DLL se carga dentro de explorer.exe: también va firmada. La
@@ -209,7 +218,7 @@ jobs:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: 45ff474d-922e-4e28-bc0a-837061f69143
           project-slug: ingetrazo
-          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'test-signing' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'release-signing' }}
           artifact-configuration-slug: thumbnail-provider
           github-artifact-id: ${{ steps.dll-sin-firmar.outputs.artifact-id }}
           wait-for-completion: true
@@ -239,7 +248,7 @@ jobs:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: 45ff474d-922e-4e28-bc0a-837061f69143
           project-slug: ingetrazo
-          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'test-signing' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'release-signing' }}
           artifact-configuration-slug: programa
           github-artifact-id: ${{ steps.exe-sin-firmar.outputs.artifact-id }}
           wait-for-completion: true
@@ -323,7 +332,7 @@ jobs:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: 45ff474d-922e-4e28-bc0a-837061f69143
           project-slug: ingetrazo
-          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'test-signing' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'release-signing' }}
           artifact-configuration-slug: instalador
           github-artifact-id: ${{ steps.setup-sin-firmar.outputs.artifact-id }}
           wait-for-completion: true

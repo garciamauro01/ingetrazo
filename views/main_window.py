@@ -7769,6 +7769,14 @@ class MainWindow(QMainWindow):
                     if stats["rebuilt"] or stats["missing"] or stats["empty"]:
                         # The scene changed after the opening snapshot: refresh
                         # the render caches without marking the document dirty.
+                        # bump_view() alone keeps content_version untouched, and
+                        # the placements epoch short-circuits on exactly that —
+                        # without this the new meshes never reach the paint.
+                        vp = doc.viewport
+                        if vp is not None:
+                            forget = getattr(vp, "forget_linked_placements", None)
+                            if callable(forget):
+                                forget([item[0] for item in batch])
                         scene.bump_view()
                 except Exception:  # noqa: BLE001 - links are optional
                     logging.getLogger(__name__).exception(

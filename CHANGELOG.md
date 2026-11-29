@@ -58,7 +58,18 @@ identidad propia. Primer instalador de Windows publicado bajo este nombre.**
   del usuario también pasan por el prototipo pre-horneado, y cada vínculo se
   devuelve a la escena en cuanto termina en lugar de esperar a los 19. Un
   proyecto con 19 vínculos volvía a mostrarlos solo después de ~2 minutos;
-  ahora aparecen progresivamente sin bloquear la interfaz.
+  ahora aparecen progresivamente sin bloquear la interfaz. La barra de estado
+  muestra el avance (`1/19`, `2/19`, …) y, con el motor Rust, no se paga el
+  weld en Python.
+- **Vínculos aplicados tarde que no llegaban a dibujarse**: el contador llegaba
+  a `19/19` pero la cena seguía vacía. `bump_view()` no cambia
+  `content_version`, y el atajo de la época de placements seguía devolviendo
+  la escena anterior a los vínculos; al aplicar cada lote se invalidan ahora
+  esa época y los chunks de los grupos afectados, de modo que el siguiente
+  dibujo reconstruye los objetos.
+- **Firma de las publicaciones**: un tag o un build con «publicar» falla si
+  falta `SIGNPATH_API_TOKEN` o si `SIGNPATH_POLICY` no es `release-signing`,
+  en lugar de avisar y dejar un instalador sin firmar.
 
 ### Cambiado
 
