@@ -7554,6 +7554,24 @@ class MainWindow(QMainWindow):
         return ok
 
     def _open_path_here(self, path: Path, suffix: str) -> bool:
+        """Read ``path`` with the auto-save timer paused.
+
+        The progress callback pumps Qt events so the bar can repaint; without
+        this guard a five-minute autosave can fire while the document is half
+        loaded. Its save then counts every deferred mesh, which welds them on
+        the UI thread (29-11: a 6.1 s stall in the freeze log).
+        """
+        timer = getattr(self, "_autosave_timer", None)
+        was_active = timer.isActive() if timer is not None else False
+        if timer is not None:
+            timer.stop()
+        try:
+            return self._open_path_here_now(path, suffix)
+        finally:
+            if timer is not None and was_active:
+                timer.start()
+
+    def _open_path_here_now(self, path: Path, suffix: str) -> bool:
         """Read ``path`` into the project in front (see :meth:`open_path`)."""
         if suffix == ".dae":
             return self._import_dae_path(path)
@@ -7682,9 +7700,13 @@ class MainWindow(QMainWindow):
     GC_THRESHOLD0 = 50_000
 
     def settle_heap(self) -> None:
-        """After a document loads: one clean collection over its static
-        object graph, and the young-generation threshold that keeps the
-        collector out of the way while drawing (see ``GC_THRESHOLD0``)."""
+        """After a document loads: the young-generation threshold that keeps
+        the collector out of the way while drawing (see ``GC_THRESHOLD0``).
+
+        The clean collection is scheduled for the first idle turn instead of
+        running here: on 29-11 the synchronous ``gc.collect()`` held the UI
+        for 7.8 s at the end of opening a document.
+        """
         import gc
         import sys
         gc.unfreeze()                 # (in case an older session froze it)
@@ -7692,8 +7714,28 @@ class MainWindow(QMainWindow):
         # Past 40 M blocks (the plaza is 3 M; the model of #158, 58.6 M) a
         # full collection is seconds of a window that does not answer, and
         # the desktop says so: skipped, as the autosave housekeeping is.
-        if sys.getallocatedblocks() <= 40_000_000:
-            gc.collect()
+        if sys.getallocatedblocks() > 40_000_000:
+            return
+        if getattr(self, "_heap_collect_pending", False):
+            return
+        self._heap_collect_pending = True
+        QTimer.singleShot(0, self, self._collect_after_load)
+
+    def _collect_after_load(self) -> None:
+        """Run the deferred collection once, and remember if it is expensive."""
+        import gc
+        import time
+        self._heap_collect_pending = False
+        if not gc.isenabled():
+            # A caller that disabled the collector (tests, diagnostics) owns
+            # the collection; an explicit collect here would still run.
+            return
+        t0 = time.perf_counter()
+        gc.collect()
+        if time.perf_counter() - t0 > 0.5:
+            # The same stop used by the autosave tick: a full collection that
+            # takes this long must not be repeated every five minutes.
+            self._gc_too_slow = True
 
     def _on_save(self) -> None:
         if self._workspace is not None:

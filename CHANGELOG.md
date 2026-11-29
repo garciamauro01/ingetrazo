@@ -46,6 +46,10 @@ identidad propia. Primer instalador de Windows publicado bajo este nombre.**
   su cuarto campo de opacidad.
 - **Aviso de versiones nuevas**: MobTrazo no consulta el feed de IngeTrazo;
   sus versiones `0.x` son líneas independientes.
+- **Congelaciones al abrir documentos**: el autosave ya no se dispara con el
+  documento a medio cargar (el temporizador se pausa durante la lectura) y la
+  recolección de basura se programa en un turno ocioso en vez de ejecutarse
+  de forma síncrona al terminar la apertura.
 
 ### Cambiado
 
