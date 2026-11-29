@@ -1,4 +1,4 @@
-"""IngeTrazo entry point.
+"""MobTrazo entry point (derived from IngeTrazo).
 
 Free 3D modeler for architecture, engineering and 3D design.
 Part of the IngePresupuestos ecosystem (modeling → quantity takeoff → budget).
@@ -44,6 +44,7 @@ from PySide6.QtGui import QSurfaceFormat
 from PySide6.QtWidgets import QApplication
 
 from core import i18n
+from core.version import APP_NAME
 
 
 def _init_language() -> None:
@@ -274,7 +275,7 @@ def _self_check() -> int:
     from core.version import __version__
 
     root = app_root()
-    print(f"IngeTrazo {__version__}")
+    print(f"{APP_NAME} {__version__}")
     print(f"  packaged   : {'yes' if is_frozen() else 'no (running from the repo)'}")
     print(f"  app root   : {root}")
 
@@ -495,8 +496,8 @@ def main() -> int:
     _configure_surface_format()
     app = _App(sys.argv)
     app.setProperty("platform_forced", platform_forced)
-    app.setApplicationName("IngeTrazo")
-    app.setOrganizationName("IngeTrazo")
+    app.setApplicationName(APP_NAME)
+    app.setOrganizationName(APP_NAME)
     app.setProperty("gpu_pref", gpu_pref)
     # A driver that cannot serve the format we just asked for takes the
     # whole app down with it, window included — and Qt's own

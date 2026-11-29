@@ -203,3 +203,13 @@ def test_start_check_respects_should_check(app, settings, monkeypatch):
     ud.start_check(_window(), True, fetch=lambda: called.append(1))
     _wait(40)
     assert not called
+
+
+def test_a_derived_product_never_looks_for_upstream_releases(
+        app, settings, monkeypatch):
+    """MobTrazo 0.1 is not behind IngeTrazo 0.6.x: different products."""
+    monkeypatch.setattr(uc, "APP_NAME", "MobTrazo")
+    called = []
+    ud.start_check(_window(), False, fetch=lambda: called.append(1))
+    _wait(40)
+    assert not called

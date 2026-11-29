@@ -116,6 +116,12 @@ def test_keys_reach_the_canvas_but_not_the_inline_editor(monkeypatch):
         t = TextoItem(x_mm=40.0, y_mm=50.0, w_mm=30.0, text="Planta")
         comp.history.execute(AddItemCommand(comp.comp, t))
         comp._rebuild_canvas()
+        # The keys must go to the sheet's own window: a MainWindow left
+        # active by an earlier test owns a Ctrl+C QAction and Qt hands the
+        # event to that shortcut instead of the canvas view.
+        comp.show()
+        comp.activateWindow()
+        QTest.qWaitForWindowExposed(comp)
         view = comp.findChildren(ComposerCanvasView)[0]
         item = comp._item_for(t)
         item.setSelected(True)

@@ -146,6 +146,8 @@ def show_release(window, release, quiet: bool, current: str = __version__) -> No
 
 def start_check(window, quiet: bool, fetch=None, current: str = __version__) -> None:
     """``quiet``: the look at start, subject to Preferences and once a day."""
+    if not update_check.offers_updates():
+        return
     if quiet and not update_check.should_check_at_start(QSettings()):
         return
     _Check(window, quiet, current).run(fetch or update_check.fetch_latest)

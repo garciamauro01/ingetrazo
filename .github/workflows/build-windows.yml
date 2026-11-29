@@ -250,15 +250,15 @@ jobs:
         shell: bash
         run: |
           cat > dist/ingetrazo/LEEME.txt <<'EOF'
-          IngeTrazo para Windows
+          MobTrazo para Windows (derivado de IngeTrazo)
 
-          Recomendado: usar el INSTALADOR (ingetrazo-setup-vX.Y.Z.exe).
+          Recomendado: usar el INSTALADOR (mobtrazo-setup-vX.Y.Z.exe).
           Este .zip es la version portable para usuarios tecnicos.
 
           === Modo portable (este .zip) ===
 
-          1. Descomprimi esta carpeta donde quieras (ej. C:\IngeTrazo\)
-          2. Doble clic en ingetrazo.exe
+          1. Descomprimi esta carpeta donde quieras (ej. C:\MobTrazo\)
+          2. Doble clic en ingetrazo.exe (nombre interno del bundle)
           3. Si Windows muestra "Windows protegio tu PC" → "Mas informacion"
              → "Ejecutar de todas formas" (falta firma digital; se agrega
              mas adelante).
@@ -277,7 +277,7 @@ jobs:
       - name: Crear ZIP portable
         shell: pwsh
         run: |
-          Compress-Archive -Path dist/ingetrazo -DestinationPath dist/ingetrazo-windows.zip
+          Compress-Archive -Path dist/ingetrazo -DestinationPath dist/mobtrazo-windows.zip
 
       - name: Extraer versión (del tag o de core/version.py)
         id: ver
@@ -311,7 +311,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: setup-sin-firmar
-          path: dist/ingetrazo-setup-v*.exe
+          path: dist/mobtrazo-setup-v*.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -336,7 +336,7 @@ jobs:
         if: steps.firma.outputs.on == 'true'
         shell: pwsh
         run: |
-          $files = @("dist/ingetrazo/ingetrazo.exe", "dist/ingetrazo/ingetrazo-mcp.exe", "installer/IngeTrazoThumbnailProvider.dll") + (Get-ChildItem dist/ingetrazo-setup-v*.exe).FullName
+          $files = @("dist/ingetrazo/ingetrazo.exe", "dist/ingetrazo/ingetrazo-mcp.exe", "installer/IngeTrazoThumbnailProvider.dll") + (Get-ChildItem dist/mobtrazo-setup-v*.exe).FullName
           foreach ($f in $files) {
             $sig = Get-AuthenticodeSignature $f
             "{0}: {1} — {2}" -f (Split-Path $f -Leaf), $sig.Status, $sig.SignerCertificate.Subject
@@ -350,10 +350,10 @@ jobs:
       - name: Subir artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ingetrazo-windows
+          name: mobtrazo-windows
           path: |
-            dist/ingetrazo-windows.zip
-            dist/ingetrazo-setup-v*.exe
+            dist/mobtrazo-windows.zip
+            dist/mobtrazo-setup-v*.exe
           retention-days: 7
 
       # En push de tag: adjunta los binarios al Release de esa versión.
@@ -362,5 +362,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/ingetrazo-windows.zip
-            dist/ingetrazo-setup-v*.exe
+            dist/mobtrazo-windows.zip
+            dist/mobtrazo-setup-v*.exe

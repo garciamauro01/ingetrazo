@@ -31,9 +31,9 @@ from PySide6.QtNetwork import (
 
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 IPAPI = "https://ipapi.co/json/"
-from core.version import __version__
+from core.version import APP_NAME, __version__
 
-_USER_AGENT = (f"IngeTrazo/{__version__} (https://github.com/ingelibre/ingetrazo)").encode()
+_USER_AGENT = (f"{APP_NAME}/{__version__} (https://github.com/ingelibre/ingetrazo)").encode()
 
 
 @dataclass(frozen=True)

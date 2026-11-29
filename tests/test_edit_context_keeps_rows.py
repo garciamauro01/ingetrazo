@@ -218,8 +218,10 @@ def test_the_materials_panel_keeps_its_scan_across_a_group_opened_and_closed():
 
         def colours():
             panel.refresh_in_model()
+            # Each colour row is (key, colour, name, opacity); opacity came
+            # with the material-opacity work.
             return sorted(tuple(round(c, 3) for c in k)
-                          for (k, _c, _n) in panel._swatch_sig[0])
+                          for (k, _c, _n, _o) in panel._swatch_sig[0])
         read = []
         real = cm.face_attrs
 

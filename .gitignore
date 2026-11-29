@@ -39,6 +39,9 @@ update_state.json
 # Local agent state
 .claude/
 
+# Per-batch pytest logs/durations (scripts/pytest_batches.py)
+.pytest_batches/
+
 # User scratch file (WIP, not part of the repo)
 untitled.igz
 

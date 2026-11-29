@@ -1,3 +1,11 @@
+# MobTrazo
+
+> **MobTrazo 0.1** es un producto derivado de IngeTrazo, centrado en el flujo
+> TrazoMob. Usa el mismo motor y respeta los créditos y la licencia GPL-3.0 de
+> IngeTrazo; el texto siguiente documenta el proyecto base. Los binarios de
+> este derivado se publican como `mobtrazo-setup-vX.Y.Z.exe` y
+> `mobtrazo-windows.zip` para Windows.
+
 # IngeTrazo
 
 *Pronounced **EEN-heh-TRAH-soh** — from Spanish* inge(niería) *"engineering"

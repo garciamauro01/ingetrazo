@@ -27,6 +27,7 @@ targets — pre-2021, universally readable.
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 
 from PySide6.QtGui import QVector3D
@@ -110,6 +111,23 @@ def _supported(fn, *names) -> set:
     return {n for n in names if n in params}
 
 
+def _readable_image_path(path: Path) -> Path:
+    """The same image at a path the OS can still open on Windows.
+
+    A cached texture can carry more than 260 characters; Python's
+    ``Path.read_bytes`` and Qt's ``QImage`` both go through the legacy Win32
+    limit and fail before the staging copy can shorten the name. The
+    extended-length prefix lifts that limit for absolute paths; short paths
+    are left alone so nothing changes for normal documents.
+    """
+    if os.name != "nt":
+        return path
+    text = str(path)
+    if text.startswith("\\\\?\\") or len(text) < 240:
+        return path
+    return Path("\\\\?\\" + os.path.abspath(text))
+
+
 def _stage_texture(src: Path, stage_dir: Path | None, taken: set) -> Path | None:
     """The image as the writer must see it: readable, PNG or JPEG, and at a
     SHORT path. openskp stores ``image_path`` verbatim in the .skp and its
@@ -127,8 +145,9 @@ def _stage_texture(src: Path, stage_dir: Path | None, taken: set) -> Path | None
     src = Path(src)
     if stage_dir is None:                   # direct callers: no staging
         return src if len(str(src)) < 200 else None
+    readable = _readable_image_path(src)
     try:
-        data = src.read_bytes()
+        data = readable.read_bytes()
     except OSError:
         return None
     from core.texture import texture_file_name
@@ -140,7 +159,7 @@ def _stage_texture(src: Path, stage_dir: Path | None, taken: set) -> Path | None
         # the image; what Qt cannot read either becomes a colour.
         from PySide6.QtGui import QImage
         from PySide6.QtCore import QBuffer, QIODevice
-        img = QImage(str(src))
+        img = QImage(str(readable))
         if img.isNull():
             return None
         buf = QBuffer()

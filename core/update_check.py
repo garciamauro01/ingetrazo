@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Marco Sumari Tellez and IngeTrazo contributors.
-"""Is a newer IngeTrazo out? Asks GitHub for the latest published release.
+"""Is a newer release of THIS product out? Asks GitHub when it is IngeTrazo.
 
 The release page is the one thing every release already publishes, so this
 adds no step to it. A draft or a pre-release is never "latest" there. Only the
-version is asked for; nothing about the user or the document is sent.
+version is asked for; nothing about the user or the document is sent. MobTrazo
+has its own version line, so upstream IngeTrazo tags are not its updates.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
-from core.version import USER_AGENT, __version__
+from core.version import APP_NAME, USER_AGENT, __version__
 
 LATEST_API = "https://api.github.com/repos/ingelibre/ingetrazo/releases/latest"
 RELEASES_PAGE = "https://github.com/ingelibre/ingetrazo/releases"
@@ -97,6 +98,16 @@ def fetch_latest(timeout: float = TIMEOUT) -> Release:
         return parse_release(json.loads(raw.decode("utf-8")))
     except ValueError as exc:
         raise UpdateCheckError(str(exc)) from exc
+
+
+def offers_updates() -> bool:
+    """Only IngeTrazo's own release feed can update IngeTrazo.
+
+    MobTrazo is a derived product with an independent 0.x version line, so an
+    upstream ``v0.6.x`` would always look "newer" than ``v0.1`` and send users
+    to a different application. No check, quiet or manual, in that case.
+    """
+    return APP_NAME == "IngeTrazo"
 
 
 def store_managed(environ=None) -> bool:

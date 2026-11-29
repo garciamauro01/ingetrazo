@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
 
 from core import bim
 from core.i18n import tr
+from core.version import APP_NAME
 from tools.base import Tool
 from core.units import fmt_area, fmt_volume
 
@@ -165,7 +166,7 @@ def _stats_to_text(stats: dict) -> str:
     """Plain-text summary (the Copy to Clipboard payload)."""
     s, style = stats, stats["style"]
     lines = [
-        "=== IngeTrazo — " + tr("Model Info") + " ===",
+        f"=== {APP_NAME} — " + tr("Model Info") + " ===",
         "",
         "--- " + tr("Geometry") + " ---",
         f"{tr('Vertices')}:  {s['total_verts']:,}",

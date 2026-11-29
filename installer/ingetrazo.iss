@@ -1,19 +1,22 @@
-﻿; Inno Setup script for IngeTrazo.
+﻿; Inno Setup script for MobTrazo (a derived product built on IngeTrazo).
 ;
 ; Builds a professional Windows installer: multilingual wizard, GPL license page,
 ; shortcuts, "Add or Remove Programs" entry and a clean uninstaller.
 ;
 ; Local build (needs Inno Setup 6+):
-;     iscc /DMyAppVersion=0.2.0 installer\ingetrazo.iss
+;     iscc /DMyAppVersion=0.1 installer\ingetrazo.iss
 ;
 ; CI build: see .github/workflows/build-windows.yml
 ;
 ; The AppId is a FIXED GUID — never change it between versions, or Windows
-; treats every release as a different app and upgrades stop being clean.
+; treats every release as a different app and upgrades stop being clean. This
+; GUID is NEW: MobTrazo installs beside IngeTrazo, not over it. The internal
+; executable name stays ingetrazo.exe so the upstream PyInstaller spec and its
+; tests keep working; only the product identity below is MobTrazo.
 
-#define MyAppName "IngeTrazo"
+#define MyAppName "MobTrazo"
 #define MyAppPublisher "Ing. Marco Sumari Tellez"
-#define MyAppURL "https://ingetrazo.com"
+#define MyAppURL "https://github.com/tuxiasumari/ingetrazo"
 #define MyAppExeName "ingetrazo.exe"
 
 ; MyAppVersion is injected from the build command with /DMyAppVersion=X.Y.Z
@@ -22,8 +25,8 @@
 #endif
 
 [Setup]
-; FIXED AppId GUID — generated once for IngeTrazo. Changing it breaks upgrades.
-AppId={{63D1C88D-591C-48C8-A13B-5E41810D05E4}
+; FIXED AppId GUID — generated once for MobTrazo. Changing it breaks upgrades.
+AppId={{188BB96E-B990-4D9A-973A-7401D830EBAB}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
@@ -33,7 +36,7 @@ AppSupportURL=https://github.com/tuxiasumari/ingetrazo/issues
 AppUpdatesURL=https://github.com/tuxiasumari/ingetrazo/releases
 VersionInfoVersion={#MyAppVersion}
 VersionInfoCompany={#MyAppPublisher}
-VersionInfoDescription=Modelador 3D libre para ingenieria y arquitectura
+VersionInfoDescription=Modelador 3D libre derivado de IngeTrazo, enfocado en TrazoMob
 VersionInfoProductName={#MyAppName}
 
 DefaultDirName={autopf}\{#MyAppName}
@@ -45,7 +48,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 LicenseFile=..\LICENSE
 
 OutputDir=..\dist
-OutputBaseFilename=ingetrazo-setup-v{#MyAppVersion}
+OutputBaseFilename=mobtrazo-setup-v{#MyAppVersion}
 
 WizardStyle=modern
 ; (Saved as UTF-8 WITH a BOM: that is how Inno Setup knows the texts
@@ -76,26 +79,26 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl"
 
 [CustomMessages]
-english.SkpDefault=Open .skp files with IngeTrazo (double-click)
+english.SkpDefault=Open .skp files with MobTrazo (double-click)
 english.FileAssociations=File associations:
-english.IgzDocument=IngeTrazo document
-english.DaeModel=COLLADA model (IngeTrazo)
-english.SkpModel=SKP model (IngeTrazo)
-spanish.SkpDefault=Abrir archivos .skp con IngeTrazo (doble clic)
+english.IgzDocument=MobTrazo document
+english.DaeModel=COLLADA model (MobTrazo)
+english.SkpModel=SKP model (MobTrazo)
+spanish.SkpDefault=Abrir archivos .skp con MobTrazo (doble clic)
 spanish.FileAssociations=Asociaciones de archivos:
-spanish.IgzDocument=Documento de IngeTrazo
-spanish.DaeModel=Modelo COLLADA (IngeTrazo)
-spanish.SkpModel=Modelo SKP (IngeTrazo)
-brazilianportuguese.SkpDefault=Abrir arquivos .skp com o IngeTrazo (clique duplo)
+spanish.IgzDocument=Documento de MobTrazo
+spanish.DaeModel=Modelo COLLADA (MobTrazo)
+spanish.SkpModel=Modelo SKP (MobTrazo)
+brazilianportuguese.SkpDefault=Abrir arquivos .skp com o MobTrazo (clique duplo)
 brazilianportuguese.FileAssociations=Associações de arquivos:
-brazilianportuguese.IgzDocument=Documento do IngeTrazo
-brazilianportuguese.DaeModel=Modelo COLLADA (IngeTrazo)
-brazilianportuguese.SkpModel=Modelo SKP (IngeTrazo)
-polish.SkpDefault=Otwieraj pliki .skp w IngeTrazo (dwukrotne kliknięcie)
+brazilianportuguese.IgzDocument=Documento do MobTrazo
+brazilianportuguese.DaeModel=Modelo COLLADA (MobTrazo)
+brazilianportuguese.SkpModel=Modelo SKP (MobTrazo)
+polish.SkpDefault=Otwieraj pliki .skp w MobTrazo (dwukrotne kliknięcie)
 polish.FileAssociations=Skojarzenia plików:
-polish.IgzDocument=Dokument IngeTrazo
-polish.DaeModel=Model COLLADA (IngeTrazo)
-polish.SkpModel=Model SKP (IngeTrazo)
+polish.IgzDocument=Dokument MobTrazo
+polish.DaeModel=Model COLLADA (MobTrazo)
+polish.SkpModel=Model SKP (MobTrazo)
 
 [Tasks]
 Name: "skpdefault"; Description: "{cm:SkpDefault}"; \
@@ -137,22 +140,22 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; \
 [Registry]
 ; ── Hybrid laptops (Intel + NVIDIA/AMD): run on the discrete GPU ─────────────
 ; This is the value Settings ▸ System ▸ Display ▸ Graphics writes when the user
-; picks "High performance" for a program; without it Windows starts IngeTrazo
+; picks "High performance" for a program; without it Windows starts MobTrazo
 ; on the integrated chip and the viewport crawls. Only written when the user
 ; has not chosen anything yet (the app repeats the check at start-up).
 Root: HKCU; Subkey: "Software\Microsoft\DirectX\UserGpuPreferences"; \
     ValueType: string; ValueName: "{app}\{#MyAppExeName}"; \
     ValueData: "GpuPreference=2;"; Flags: createvalueifdoesntexist uninsdeletevalue
 
-; ── .igz — IngeTrazo's own format: full association + branded document icon ──
-; Double-click opens the document in IngeTrazo and Explorer shows the .igz icon.
+; ── .igz — the document format inherited from IngeTrazo, now MobTrazo's ──
+; Double-click opens the document in MobTrazo and Explorer shows the .igz icon.
 Root: HKA; Subkey: "Software\Classes\.igz"; ValueType: string; \
-    ValueData: "IngeTrazo.Document"; Flags: uninsdeletevalue uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\IngeTrazo.Document"; ValueType: string; \
+    ValueData: "MobTrazo.Document"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\MobTrazo.Document"; ValueType: string; \
     ValueData: "{cm:IgzDocument}"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\IngeTrazo.Document\DefaultIcon"; \
+Root: HKA; Subkey: "Software\Classes\MobTrazo.Document\DefaultIcon"; \
     ValueType: string; ValueData: "{app}\ingetrazo-igz.ico,0"
-Root: HKA; Subkey: "Software\Classes\IngeTrazo.Document\shell\open\command"; \
+Root: HKA; Subkey: "Software\Classes\MobTrazo.Document\shell\open\command"; \
     ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
 
 ; ── Thumbnail Handler (IThumbnailProvider COM) for Windows Explorer ──────────
@@ -162,7 +165,7 @@ Root: HKA; Subkey: "Software\Classes\IngeTrazo.Document\shell\open\command"; \
 Root: HKA; Subkey: "Software\Classes\.igz\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; \
     ValueType: string; ValueData: "{{A4C84E91-2E97-4D99-8FE5-E8B2B7D60D2B}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\CLSID\{{A4C84E91-2E97-4D99-8FE5-E8B2B7D60D2B}"; \
-    ValueType: string; ValueData: "IngeTrazo Thumbnail Provider"; Flags: uninsdeletekey
+    ValueType: string; ValueData: "MobTrazo Thumbnail Provider"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\CLSID\{{A4C84E91-2E97-4D99-8FE5-E8B2B7D60D2B}\InprocServer32"; \
     ValueType: string; ValueData: "mscoree.dll"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\CLSID\{{A4C84E91-2E97-4D99-8FE5-E8B2B7D60D2B}\InprocServer32"; \
@@ -180,39 +183,39 @@ Root: HKA; Subkey: "Software\Classes\CLSID\{{A4C84E91-2E97-4D99-8FE5-E8B2B7D60D2
 ; We DO NOT take over the default program or the file icon (Windows ties the
 ; shown icon to the default handler, and stealing .dae/.skp from the
 ; programs the user already has would surprise them). Instead we register a ProgId and add it to
-; each extension's OpenWithProgids list, so IngeTrazo appears in the right-click
+; each extension's OpenWithProgids list, so MobTrazo appears in the right-click
 ; "Open with" menu. The ProgId carries the branded icon, which only takes visual
-; effect if the user later chooses IngeTrazo as the default for these files.
+; effect if the user later chooses MobTrazo as the default for these files.
 ; Uninstalling undoes the entries last to first, so each extension's own key is
 ; listed before what goes inside it, and goes only if nothing else is left there.
 Root: HKA; Subkey: "Software\Classes\.dae"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\.skp"; Flags: uninsdeletekeyifempty
-Root: HKA; Subkey: "Software\Classes\IngeTrazo.dae"; ValueType: string; \
+Root: HKA; Subkey: "Software\Classes\MobTrazo.dae"; ValueType: string; \
     ValueData: "{cm:DaeModel}"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\IngeTrazo.dae\DefaultIcon"; \
+Root: HKA; Subkey: "Software\Classes\MobTrazo.dae\DefaultIcon"; \
     ValueType: string; ValueData: "{app}\ingetrazo-dae.ico,0"
-Root: HKA; Subkey: "Software\Classes\IngeTrazo.dae\shell\open\command"; \
+Root: HKA; Subkey: "Software\Classes\MobTrazo.dae\shell\open\command"; \
     ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
 Root: HKA; Subkey: "Software\Classes\.dae\OpenWithProgids"; \
-    ValueType: string; ValueName: "IngeTrazo.dae"; ValueData: ""; \
+    ValueType: string; ValueName: "MobTrazo.dae"; ValueData: ""; \
     Flags: uninsdeletevalue uninsdeletekeyifempty
 
-Root: HKA; Subkey: "Software\Classes\IngeTrazo.skp"; ValueType: string; \
+Root: HKA; Subkey: "Software\Classes\MobTrazo.skp"; ValueType: string; \
     ValueData: "{cm:SkpModel}"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\IngeTrazo.skp\DefaultIcon"; \
+Root: HKA; Subkey: "Software\Classes\MobTrazo.skp\DefaultIcon"; \
     ValueType: string; ValueData: "{app}\ingetrazo-skp.ico,0"
-Root: HKA; Subkey: "Software\Classes\IngeTrazo.skp\shell\open\command"; \
+Root: HKA; Subkey: "Software\Classes\MobTrazo.skp\shell\open\command"; \
     ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
 Root: HKA; Subkey: "Software\Classes\.skp\OpenWithProgids"; \
-    ValueType: string; ValueName: "IngeTrazo.skp"; ValueData: ""; \
+    ValueType: string; ValueName: "MobTrazo.skp"; ValueData: ""; \
     Flags: uninsdeletevalue uninsdeletekeyifempty
-; Optional task: make IngeTrazo the DEFAULT opener for .skp (double-click).
+; Optional task: make MobTrazo the DEFAULT opener for .skp (double-click).
 ; Checked by default — .skp now opens natively (openskp backend). Users who
 ; prefer another program for .skp can untick it; uninstall removes the value
 ; and Windows falls back to the previous handler.
-; The [Code] section below copies the previous thumbnail handler to IngeTrazo.skp.
+; The [Code] section below copies the previous thumbnail handler to MobTrazo.skp.
 Root: HKA; Subkey: "Software\Classes\.skp"; ValueType: string; \
-    ValueData: "IngeTrazo.skp"; Tasks: skpdefault; Flags: uninsdeletevalue
+    ValueData: "MobTrazo.skp"; Tasks: skpdefault; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; \
@@ -221,11 +224,11 @@ Filename: "{app}\{#MyAppExeName}"; \
 
 [Code]
 // Explorer previews a file with the thumbnail handler of its ProgID, so making
-// IngeTrazo.skp the default for .skp hides the previews of the program that
+// MobTrazo.skp the default for .skp hides the previews of the program that
 // owned the extension before (issue #804). Our own handler is registered on
-// .igz only, so IngeTrazo.skp borrows the one Windows used until now.
+// .igz only, so MobTrazo.skp borrows the one Windows used until now.
 const
-  SkpProgId = 'IngeTrazo.skp';
+  SkpProgId = 'MobTrazo.skp';
   ThumbnailHandlerKey = 'ShellEx\{E357FCCD-A995-4576-B01F-234630154E96}';
 
 var
@@ -252,7 +255,7 @@ begin
   end
   else if CurStep = ssPostInstall then
   begin
-    // An upgrade finds IngeTrazo.skp as the previous ProgID: it is not a source.
+    // An upgrade finds MobTrazo.skp as the previous ProgID: it is not a source.
     if CompareText(PreviousSkpProgId, SkpProgId) = 0 then
       PreviousSkpProgId := '';
     Found := ReadThumbnailHandler(PreviousSkpProgId, Clsid);
@@ -260,7 +263,7 @@ begin
       Found := ReadThumbnailHandler('.skp', Clsid);
     if not Found then
       Found := ReadThumbnailHandler('SystemFileAssociations\.skp', Clsid);
-    // The key is deleted with IngeTrazo.skp (uninsdeletekey) on uninstall.
+    // The key is deleted with MobTrazo.skp (uninsdeletekey) on uninstall.
     if Found then
       RegWriteStringValue(HKA, 'Software\Classes\' + SkpProgId + '\' + ThumbnailHandlerKey, '', Clsid);
   end;

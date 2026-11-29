@@ -8,6 +8,21 @@ follow [SemVer](https://semver.org).
 
 ### Añadido
 
+- (Nada todavía.)
+
+## [0.1] — 2026-11-29
+
+**MobTrazo 0.1: el motor de IngeTrazo con el flujo TrazoMob integrado y
+identidad propia. Primer instalador de Windows publicado bajo este nombre.**
+
+### Añadido
+
+- **MobTrazo como producto derivado**: nombre, título de ventana, diálogo
+  «Acerca de», agente de usuario y enlaces propios; el instalador usa
+  `mobtrazo-setup-v0.1.exe`, atajos MobTrazo y un `AppId` nuevo para
+  coexistir con IngeTrazo. El ejecutable interno sigue siendo `ingetrazo.exe`
+  para no romper el bundle de PyInstaller ni el contrato de `--check`.
+  Créditos y licencia GPL-3.0 se conservan.
 - **Miniaturas de `.igz` en el Explorador de Windows** (#522): al guardar se
   incrusta una vista previa de 512 px dentro del documento
   (`meta/thumbnail.png`) y el instalador registra un proveedor COM firmado
@@ -17,6 +32,27 @@ follow [SemVer](https://semver.org).
   derecho pasa a ser un modificador de la cámara mientras el central está
   pulsado, igual que Mayús. Al soltarlo se vuelve a orbitar, y no se abre el
   menú contextual.
+
+### Corregido
+
+- **Exportar `.skp` con texturas en rutas largas de Windows**: las imágenes
+  cacheadas con más de 260 caracteres ya se leen con el prefijo extendido
+  `\\?\`, en vez de fallar antes de copiarlas al directorio temporal.
+- **Cerrar una pestaña de TrazoMob durante la migración**: el temporizador de
+  250 ms ya no retiene la escena ni el viewport con referencias fuertes, y
+  comprueba que el objeto Qt siga vivo antes de migrar.
+- **Pruebas del compositor y del panel de materiales**: la ventana de lámina
+  se activa antes de enviar Ctrl+C y los tuple de colores se desempaquetan con
+  su cuarto campo de opacidad.
+- **Aviso de versiones nuevas**: MobTrazo no consulta el feed de IngeTrazo;
+  sus versiones `0.x` son líneas independientes.
+
+### Cambiado
+
+- **Batería de pruebas en 20 lotes**: cada lote tiene timeout propio, un guardia
+  por test que volcado las pilas de todos los hilos al colgarse, y un log en
+  `.pytest_batches/`. Con `--only N` se ataca un solo lote; las duraciones
+  registradas rebalancean las siguientes corridas.
 
 ## [0.6.1] — 2026-11-08
 

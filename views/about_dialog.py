@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Marco Sumari Tellez and IngeTrazo contributors.
-"""Help ▸ About IngeTrazo, with the contributors rolling like film credits.
+"""Help ▸ About MobTrazo, with the contributors rolling like film credits.
 
 The list of people whose work is IN the program keeps growing — a
 draftsman's reports, a reviewer's drafting norms, a translation, the Mac
@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.i18n import tr
+from core.version import APP_NAME
 
 #: (name, what they gave — English source for tr(), link or "").
 #: Those who have given the most — a star beside their name, first in
@@ -426,7 +427,7 @@ def system_info(version: str, gl_line: str = "") -> str:
 
     from core.i18n import current_language
 
-    lines = [f"IngeTrazo {version} ({_build()})",
+    lines = [f"{APP_NAME} {version} ({_build()})",
              f"OS: {_os_name()} ({platform.machine()})",
              f"Python: {platform.python_version()}",
              f"Qt: {qVersion()}, PySide6: {PySide6.__version__}"]
@@ -475,7 +476,7 @@ def _os_name() -> str:
 class AboutDialog(QDialog):
     def __init__(self, parent, version: str, gl_line: str = "") -> None:
         super().__init__(parent)
-        self.setWindowTitle(tr("About IngeTrazo"))
+        self.setWindowTitle(tr("About MobTrazo"))
         self.setMinimumWidth(480)
         outer = QHBoxLayout(self)
         outer.setContentsMargins(18, 18, 18, 14)
@@ -508,9 +509,10 @@ class AboutDialog(QDialog):
         # Which engine computes the heavy parts (Rust when the experimental
         # native engine is on and loads) — the first thing a report needs.
         gl += f"<br><small>{tr('Engine')}: {engine()}</small>"
-        para("<b style='font-size:15px'>IngeTrazo</b> "
+        para(f"<b style='font-size:15px'>{APP_NAME}</b> "
              f"{tr('Version')} {version}{gl}<br>"
              f"{tr('Free 3D modeler for architecture, engineering and 3D design.')}<br>"
+             f"{tr('Derived from IngeTrazo, built on its engine and credits.')}<br>"
              f"{tr('Created by')} <b>Marco Sumari Tellez</b> — "
              f"{tr('Civil Engineer — Arequipa, Peru')}")
         head = para(f"<b>{tr('With contributions from')}</b>")
@@ -520,7 +522,9 @@ class AboutDialog(QDialog):
         para("<small><a href='https://github.com/ingelibre/ingetrazo-extensions'>"
              f"{tr('Thanks as well to all the authors of the extensions catalogue')}"
              "</a>.</small>")
-        para(f"<small>{tr('And thanks to everyone who tries IngeTrazo and reports what they find.')}</small>")
+        para("<small>" + tr(
+            "And thanks to everyone who tries {app} and reports what they "
+            "find.", app=APP_NAME) + "</small>")
         para(f"<small>{tr('Licensed under GPL-3.0-or-later.')} · "
              "<a href='https://github.com/ingelibre/ingetrazo'>"
              "github.com/ingelibre/ingetrazo</a></small>")

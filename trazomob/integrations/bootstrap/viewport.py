@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import weakref
 
 from PySide6.QtCore import QTimer
 
@@ -46,11 +47,25 @@ def wire_viewport(ctx: BootstrapContext, vp) -> None:
         from ...domain.migration import migrate_scene_trazomob_entities
         from ...render.lighting import migrate_legacy_lights
 
-        QTimer.singleShot(
-            250,
-            lambda s=scene, v=vp: migrate_scene_trazomob_entities(
-                s, viewport=v, migrate_lights=migrate_legacy_lights),
-        )
+        # The pending timer must not keep a closed document alive: a tab can
+        # be closed inside those 250 ms, and a strong reference here would
+        # hold its viewport (and scene) after the C++ object is gone.
+        scene_ref = weakref.ref(scene)
+        viewport_ref = weakref.ref(vp)
+
+        def migrate_when_due():
+            live_scene = scene_ref()
+            live_viewport = viewport_ref()
+            if live_scene is None or live_viewport is None:
+                return
+            from shiboken6 import isValid
+            if not isValid(live_viewport):   # C++ object retired with its tab
+                return
+            migrate_scene_trazomob_entities(
+                live_scene, viewport=live_viewport,
+                migrate_lights=migrate_legacy_lights)
+
+        QTimer.singleShot(250, migrate_when_due)
 
 
 def setup_document_sync(ctx: BootstrapContext) -> None:

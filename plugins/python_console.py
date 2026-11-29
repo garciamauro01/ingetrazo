@@ -48,6 +48,7 @@ from PySide6.QtWidgets import (
 
 from core.history import SnapshotImport
 from core.i18n import tr
+from core.version import APP_NAME
 from views.filedialogs import file_dialogs
 from tools.base import Tool
 
@@ -99,7 +100,7 @@ class PythonConsoleDialog(QDialog):
         #: palette when the theme changes with the console open.
         self._lines: list[tuple[str, str]] = []
 
-        self.setWindowTitle(tr("Python Console") + " — IngeTrazo")
+        self.setWindowTitle(tr("Python Console") + f" — {APP_NAME}")
         self.setMinimumSize(640, 480)
         self.resize(720, 540)
 
@@ -216,7 +217,7 @@ class PythonConsoleDialog(QDialog):
         self._output.ensureCursorVisible()
 
     def _print_welcome(self) -> None:
-        self._append_text("IngeTrazo — " + tr("Python Console"), "title")
+        self._append_text(f"{APP_NAME} — " + tr("Python Console"), "title")
         self._append_text(
             tr("Live objects: scene, mesh, viewport, window, selection, "
                "groups, layers. Changes are undoable (Ctrl+Z)."), "muted")
