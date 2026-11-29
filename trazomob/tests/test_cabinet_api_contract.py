@@ -48,6 +48,7 @@ EXPECTED_MEMBERS = [
     "build_janela_vertical_bandeira",
     "build_module_group",
     "build_nicho",
+    "build_partes_internas",
     "build_peca_avulsa",
     "build_porta_correr_vidro",
     "build_porta_giro",

@@ -10,6 +10,7 @@ from ..builders.beds import BedBuilder as CamaBuilder
 from ..builders.corner_cabinets import CornerCabinetBuilder as CantoEspecialBuilder
 from ..builders.countertops import CountertopBuilder as BancadaBuilder
 from ..builders.esquadrias import EsquadriaBuilder
+from ..builders.internal_parts import InternalPartsBuilder
 from ..builders.tamponamento_linha import TamponamentoLinhaBuilder
 from ..builders.wall_tall_cabinets import WallTallCabinetBuilder as AereoTorreBuilder
 from ..builders.wardrobes import WardrobeBuilder as ArmarioBuilder
@@ -128,6 +129,11 @@ class DelegatesMixin:
     def build_armario_maleiro_tamponado(cls, *args, **kwargs) -> list[Group]:
         """Generates an upper storage cabinet with clad boxes (delegated to ArmarioBuilder)."""
         return ArmarioBuilder.build_armario_maleiro_tamponado(*args, **kwargs)
+
+    @classmethod
+    def build_partes_internas(cls, *args, **kwargs) -> list[Group]:
+        """Generates reusable internal parts (delegated to InternalPartsBuilder)."""
+        return InternalPartsBuilder.build_partes_internas(*args, **kwargs)
 
     @classmethod
     def build_gabinete_banheiro(cls, *args, **kwargs) -> list[Group]:

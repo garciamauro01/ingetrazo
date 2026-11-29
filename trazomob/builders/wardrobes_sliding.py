@@ -10,8 +10,7 @@ from ..builders.chapa_spec import ChapaSpec, ModuloMaterialContext, PapelChapa
 from ..builders.fronts import FrentesKitBuilder
 from ..builders.mesh_utils import create_board_group
 
-
-
+from .internal_parts import PASSO_VAO_PADRAO_MM, InternalPartsBuilder
 from .wardrobes import _chapa, _chapa_porta
 
 
@@ -341,6 +340,10 @@ class WardrobesSlidingMixin:
         rodape_mm: float = 100.0,
         recuo_rodape_mm: float = 30.0,
         alt_maleiro_mm: float = 400.0,
+        num_prateleiras: int = 0,
+        num_gavetas_por_caixa: int = 0,
+        cabideiro: bool = False,
+        passo_vao_mm: float = PASSO_VAO_PADRAO_MM,
         material: str = "MDF Branco TX 15mm",
         material_tamponamento: str | None = None,
         tipo_fundo: str = "rasgo",
@@ -353,7 +356,9 @@ class WardrobesSlidingMixin:
 
         caixaria modular com divisórias de maleiro (isoladas ou única),
         tamponamento lateral de 18mm até o chão e recuo frontal de 70mm
-        para posterior encaixe de portas de correr.
+        para posterior encaixe de portas de correr. Cada caixa recebe partes
+        internas (prateleiras, divisórias, gavetas, cabideiro) subdivididas
+        em vãos de no máximo ``passo_vao_mm`` (650 mm por padrão).
         """
         from .cabinet_caixa import CaixaMixin
         from .parts import CustomPartsBuilder
@@ -529,6 +534,28 @@ class WardrobesSlidingMixin:
                     (larg_interna_indiv, prof_util_fundo, E),
                     material, fita_c1=True, color=cor
                 ))
+
+                # Partes internas abaixo da divisória do maleiro.
+                alt_util_inferior = max(0.05, z_maleiro - (z_caixaria + E))
+                groups.extend(InternalPartsBuilder.build_partes_internas(
+                    prefixo=f"{prefix} - Interno",
+                    largura_caixa_mm=larg_interna_indiv * 1000.0,
+                    altura_caixa_mm=alt_util_inferior * 1000.0,
+                    profundidade_caixa_mm=prof_caixaria * 1000.0,
+                    passo_vao_mm=passo_vao_mm,
+                    num_prateleiras=num_prateleiras,
+                    num_gavetas=num_gavetas_por_caixa,
+                    cabideiro=cabideiro,
+                    esp_mm=esp_mm,
+                    material=material,
+                    material_fita=(mat_ctx.material_fita_caixa if mat_ctx else None),
+                    material_frentes=(mat_ctx.material_frentes if mat_ctx else None),
+                    tipo_fundo=tipo_fundo,
+                    esp_fundo_mm=esp_fundo_mm,
+                    recuo_fundo_mm=recuo_fundo_mm,
+                    offset=(cx_ox + E, y_caixaria, z_caixaria + E),
+                    mat_ctx=mat_ctx,
+                ))
         else:
             # ── Modo Caixa Única: Laterais externas e divisórias verticais simples ──
             larg_interna_total = max(0.05, larg_util_total - 2 * E)
@@ -596,6 +623,7 @@ class WardrobesSlidingMixin:
 
             # Divisórias horizontais de maleiro em cada vão
             z_maleiro = z_caixaria + alt_caixaria - E - h_maleiro - E
+            alt_util_inferior = max(0.05, z_maleiro - (z_caixaria + E))
             for v in range(n_caixas):
                 x_vao = x_base_util + E + v * (larg_vao + E)
                 groups.append(_chapa(
@@ -603,6 +631,27 @@ class WardrobesSlidingMixin:
                     (x_vao, y_caixaria, z_maleiro),
                     (larg_vao, prof_util_fundo, E),
                     material, fita_c1=True, color=cor
+                ))
+
+                # Partes internas abaixo da divisória do maleiro.
+                groups.extend(InternalPartsBuilder.build_partes_internas(
+                    prefixo=f"Caixa Única - Vão {v + 1} - Interno",
+                    largura_caixa_mm=larg_vao * 1000.0,
+                    altura_caixa_mm=alt_util_inferior * 1000.0,
+                    profundidade_caixa_mm=prof_caixaria * 1000.0,
+                    passo_vao_mm=passo_vao_mm,
+                    num_prateleiras=num_prateleiras,
+                    num_gavetas=num_gavetas_por_caixa,
+                    cabideiro=cabideiro,
+                    esp_mm=esp_mm,
+                    material=material,
+                    material_fita=(mat_ctx.material_fita_caixa if mat_ctx else None),
+                    material_frentes=(mat_ctx.material_frentes if mat_ctx else None),
+                    tipo_fundo=tipo_fundo,
+                    esp_fundo_mm=esp_fundo_mm,
+                    recuo_fundo_mm=recuo_fundo_mm,
+                    offset=(x_vao, y_caixaria, z_caixaria + E),
+                    mat_ctx=mat_ctx,
                 ))
 
         return groups

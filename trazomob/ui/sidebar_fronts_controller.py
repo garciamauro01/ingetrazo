@@ -310,10 +310,37 @@ class SidebarFrentesMixin:
         self.lbl_modo_caixaria = QLabel(tr("Modo da Caixaria:"))
         self.sec_frentes.form_layout.addRow(self.lbl_modo_caixaria, self.cb_modo_caixaria)
 
+        self.sp_passo_vao = QSpinBox()
+        self.sp_passo_vao.setRange(300, 1200)
+        self.sp_passo_vao.setValue(650)
+        self.sp_passo_vao.setToolTip(
+            tr("Largura máxima de cada vão interno dentro da caixa (padrão 650 mm).")
+        )
+        self.lbl_passo_vao = QLabel(tr("Passo do Vão (mm):"))
+        self.sec_frentes.form_layout.addRow(self.lbl_passo_vao, self.sp_passo_vao)
+
+        self.chk_cabideiro_interno = QCheckBox(tr("Cabideiro Interno"))
+        self.chk_cabideiro_interno.setToolTip(
+            tr("Adiciona um varão de cabideiro em cada vão interno abaixo do maleiro.")
+        )
+        self.sec_frentes.form_layout.addRow(self.chk_cabideiro_interno)
+
+        self.sp_gavetas_por_caixa = QSpinBox()
+        self.sp_gavetas_por_caixa.setRange(0, 6)
+        self.sp_gavetas_por_caixa.setValue(0)
+        self.sp_gavetas_por_caixa.setToolTip(
+            tr("Quantidade de gavetas em cada vão interno da caixa.")
+        )
+        self.lbl_gavetas_por_caixa = QLabel(tr("Gavetas por Caixa:"))
+        self.sec_frentes.form_layout.addRow(self.lbl_gavetas_por_caixa, self.sp_gavetas_por_caixa)
+
         self._armario_maleiro_sidebar_widgets = [
             self.lbl_maleiro_section,
             self.lbl_num_caixas, self.sp_num_caixas,
             self.lbl_modo_caixaria, self.cb_modo_caixaria,
+            self.lbl_passo_vao, self.sp_passo_vao,
+            self.chk_cabideiro_interno,
+            self.lbl_gavetas_por_caixa, self.sp_gavetas_por_caixa,
         ]
         for w in self._armario_maleiro_sidebar_widgets:
             w.setVisible(False)

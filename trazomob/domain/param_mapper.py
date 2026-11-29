@@ -44,6 +44,12 @@ def extract_ui_module_params(form_owner: Any, base_params: dict[str, Any] | None
         if hasattr(form_owner, "cb_modo_caixaria"):
             modo_cx = str(form_owner.cb_modo_caixaria.currentData() or "isoladas").lower()
             params["modo_caixaria"] = "unica" if modo_cx == "unica" else "isoladas"
+        if hasattr(form_owner, "sp_passo_vao"):
+            params["passo_vao_mm"] = max(300, min(1200, int(form_owner.sp_passo_vao.value())))
+        if hasattr(form_owner, "sp_gavetas_por_caixa"):
+            params["num_gavetas_por_caixa"] = max(0, min(6, int(form_owner.sp_gavetas_por_caixa.value())))
+        if hasattr(form_owner, "chk_cabideiro_interno"):
+            params["cabideiro"] = bool(form_owner.chk_cabideiro_interno.isChecked())
 
     esp_mm = 15.0
     if hasattr(form_owner, "cb_espessura"):
@@ -356,6 +362,16 @@ def populate_ui_from_module(form_owner: Any, params: dict[str, Any]) -> None:
             dado_cx = "unica" if modo_cx == "unica" else "isoladas"
             idx_cx = form_owner.cb_modo_caixaria.findData(dado_cx)
             form_owner.cb_modo_caixaria.setCurrentIndex(idx_cx if idx_cx >= 0 else 0)
+        if hasattr(form_owner, "sp_passo_vao"):
+            form_owner.sp_passo_vao.setValue(
+                max(300, min(1200, int(params.get("passo_vao_mm", 650))))
+            )
+        if hasattr(form_owner, "sp_gavetas_por_caixa"):
+            form_owner.sp_gavetas_por_caixa.setValue(
+                max(0, min(6, int(params.get("num_gavetas_por_caixa", 0))))
+            )
+        if hasattr(form_owner, "chk_cabideiro_interno"):
+            form_owner.chk_cabideiro_interno.setChecked(bool(params.get("cabideiro", False)))
 
     # Fundo do Móvel (TrazoMob)
     if hasattr(form_owner, "cb_tipo_fundo"):

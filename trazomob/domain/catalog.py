@@ -347,9 +347,10 @@ MODULE_CATALOG = {
         {
             "id": "armario_maleiro_tamponado",
             "nome": "Armário Maleiro com Tamponamento e Rodapé",
-            "desc": "Armário com base de rodapé fechado estruturado, caixarias superiores com divisórias de maleiro (2 a 4 caixas isoladas ou única), tamponamento lateral e recuo de 70 mm para portas de correr.",
+            "desc": "Armário com base de rodapé fechado estruturado, caixarias superiores com divisórias de maleiro (2 a 4 caixas isoladas ou única), partes internas subdivididas em vãos de até 650 mm, tamponamento lateral e recuo de 70 mm para portas de correr.",
             "largura": 2000, "altura": 2400, "profundidade": 650, "rodape": 100,
             "num_caixas": 2, "modo_caixaria": "isoladas",
+            "num_gavetas_por_caixa": 0, "cabideiro": False, "passo_vao_mm": 650,
             "esp_tamponamento_mm": 18, "recuo_portas_correr_mm": 70, "alt_maleiro_mm": 400,
             "has_portas": False, "num_portas": 0, "has_gavetas": False, "num_gavetas": 0,
             "has_prateleiras": True, "num_prateleiras": 2, "has_fundo": True, "has_rodape": True,

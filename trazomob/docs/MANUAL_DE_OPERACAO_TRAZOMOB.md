@@ -297,7 +297,7 @@ Ao clicar em qualquer armário da cena, a barra lateral direita ativa um **QTabW
 - **Tipo, Espessura e Usinagem de Fundo:** Escolha entre fundo ranurado/encaixado ou sobreposto, com **Esp. Fundo** (`6 mm`, `3 mm`, `15 mm`), **Recuo Fundo** (padrão `10 mm`) e profundidade do **Rasgo** (padrão `5 mm`).
 - **Controle de Portas & Gavetas:** Quantidade de portas/gavetas, sentido de abertura da porta única e divisórias internas.
 - **Prateleiras Internas e Rodapé:** Número de prateleiras internas, altura de rodapé estrutural (ou suspensão).
-- **Armário Maleiro Tamponado:** exclusivamente para `armario_maleiro_tamponado`, **Caixas** define a quantidade de caixas superiores (2 a 4) e **Modo da Caixaria** escolhe entre *Isoladas* (cada caixa com laterais próprias) e *Caixa Única* (divisórias internas compartilhadas).
+- **Armário Maleiro Tamponado:** exclusivamente para `armario_maleiro_tamponado`, **Caixas** define a quantidade de caixas superiores (2 a 4) e **Modo da Caixaria** escolhe entre *Isoladas* (cada caixa com laterais próprias) e *Caixa Única* (divisórias internas compartilhadas). **Passo do Vão (mm)** limita cada vão interno a 650 mm por padrão (o construtor distribui a largura igualmente e insere divisórias entre os vãos); **Gavetas por Caixa** e **Cabideiro Interno** adicionam, respectivamente, pilhas de gavetas e varões em cada vão abaixo da divisória do maleiro. As **Prateleiras** acima são aplicadas por vão interno.
 - **Travessas Superiores (Cozinha Inferiores):** **Frontal (larg.)**, **Traseira (larg.)**, checkboxes de orientação vertical (**Frontal em pé** / **Traseira em pé**) e **Rebaixo Portas** (padrão `50 mm` quando a travessa frontal está em pé).
 
 ### 10.3 Aba 3: ✨ Puxadores

@@ -18,6 +18,13 @@ follow [SemVer](https://semver.org).
   «🚪 Estructura» muestra «Caixas» (2 a 4) y «Modo da Caixaria» (isoladas o
   caixa única) solo para `armario_maleiro_tamponado`. Los valores se guardan en
   `num_caixas` y `modo_caixaria` y reconstruyen el módulo al aplicar.
+- **Constructor genérico de partes internas** (`InternalPartsBuilder`): divide
+  cada caixa en vãos de un máximo de 650 mm (`passo_vao_mm`) y genera
+  divisórias verticales, prateleiras, pilas de gavetas y varão de cabideiro
+  usando las APIs canónicas de chapa/gaveta. El `armario_maleiro_tamponado`
+  lo aplica dentro de cada caixa (aislada o de la caixa única), debajo de la
+  divisoria del maleiro. Nuevos controles: «Passo do Vão (mm)», «Gavetas por
+  Caixa» y «Cabideiro Interno»; las prateleiras reutilizan `num_prateleiras`.
 
 ### Cambiado
 
