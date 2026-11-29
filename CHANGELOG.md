@@ -54,6 +54,11 @@ identidad propia. Primer instalador de Windows publicado bajo este nombre.**
   no materializan malhas diferidas), las texturas, buffers y matrices se
   preparan bajo la barra de progreso, y el Solid Inspector inspecciona en el
   siguiente turno del bucle de eventos y reutiliza informes por revisión.
+- **Vínculos de la biblioteca que parecían desaparecer**: los modelos `.igz`
+  del usuario también pasan por el prototipo pre-horneado, y cada vínculo se
+  devuelve a la escena en cuanto termina en lugar de esperar a los 19. Un
+  proyecto con 19 vínculos volvía a mostrarlos solo después de ~2 minutos;
+  ahora aparecen progresivamente sin bloquear la interfaz.
 
 ### Cambiado
 

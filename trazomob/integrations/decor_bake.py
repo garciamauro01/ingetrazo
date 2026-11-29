@@ -33,9 +33,12 @@ from . import library_links
 
 logger = logging.getLogger("trazomob.decor_bake")
 
-#: Formatos que realmente precisam de conversão. ``.igz`` já é nativo e não
-#: entra aqui: o carregador do host já lê esse formato direto.
-BAKE_SUFFIXES = frozenset({".skp", ".dae", ".obj", ".glb", ".gltf"})
+#: Formatos que passam pelo pré-assado. Inclui ``.igz``: um modelo nativo
+#: importado para a biblioteca também paga ``fit()`` + ``flatten()`` a cada
+#: leitura (40 s num modelo grande), então entra no mesmo cache dos formatos
+#: estrangeiros. Sem isso, abrir um projeto com 19 vínculos demorava ~2 min
+#: e a cena parecia vazia enquanto o worker terminava.
+BAKE_SUFFIXES = frozenset({".skp", ".dae", ".obj", ".glb", ".gltf", ".igz"})
 
 #: Matriz 3×3 identidade, no mesmo formato que o host passa a ``load_group``.
 _IDENTITY = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)

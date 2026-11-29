@@ -514,9 +514,15 @@ def _materialize_proto(proto) -> None:
         _materialize_proto(child)
 
 
-def load_pending(targets) -> list:
+def load_pending(targets, *, on_one=None) -> list:
     """Lê as definições de ``collect_pending``. Chamado em worker: não toca
-    ``scene`` nem widgets, só o cache de definições do módulo."""
+    ``scene`` nem widgets, só o cache de definições do módulo.
+
+    ``on_one(group, link, proto)``, quando dado, é chamado assim que cada
+    definição fica pronta. O host usa isso para devolver os itens à cena
+    gradualmente: com 19 vínculos, esperar o último custava ~2 min e a cena
+    parecia vazia.
+    """
     out = []
     for group, link in targets:
         proto = _definition(link)
@@ -526,7 +532,13 @@ def load_pending(targets) -> list:
             except Exception:  # noqa: BLE001 - um proto quebrado vira stub
                 logger.exception("falha ao construir o vínculo %r", link)
                 proto = None
-        out.append((group, link, proto))
+        item = (group, link, proto)
+        out.append(item)
+        if on_one is not None:
+            try:
+                on_one(*item)
+            except Exception:  # noqa: BLE001 - falha do consumidor não perde o resto
+                logger.exception("falha ao publicar o vínculo pronto %r", link)
     return out
 
 

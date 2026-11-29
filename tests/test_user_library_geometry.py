@@ -306,3 +306,24 @@ def test_link_rebuild_can_be_deferred_to_a_worker(library, tmp_path):
     plain = Scene()
     igz.load_into(plain, path)
     assert len(plain.groups[0].mesh.faces) == 1
+
+
+def test_load_pending_publishes_each_ready_link(monkeypatch):
+    """O aviso por vínculo permite à UI devolver cada item logo que pronto."""
+    from core.mesh import Mesh
+
+    class _Proto:
+        mesh = Mesh()
+        children = ()
+
+    proto = _Proto()
+    monkeypatch.setattr(library_links, "_definition", lambda _link: proto)
+    targets = [(object(), {"library": "user", "id": "a"}),
+               (object(), {"library": "user", "id": "b"})]
+    ready = []
+    loaded = library_links.load_pending(
+        targets, on_one=lambda *item: ready.append(item))
+
+    assert [item[1]["id"] for item in ready] == ["a", "b"]
+    assert loaded == ready
+    assert all(item[2] is proto for item in ready)

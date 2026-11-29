@@ -7704,6 +7704,7 @@ class MainWindow(QMainWindow):
         """
         import logging
         from concurrent.futures import ThreadPoolExecutor
+        from queue import Empty, Queue
 
         from trazomob.integrations import library_links
 
@@ -7726,7 +7727,17 @@ class MainWindow(QMainWindow):
         if pool is None:
             pool = self._link_pool = ThreadPoolExecutor(
                 max_workers=1, thread_name_prefix="MobTrazoLinks")
-        future = pool.submit(library_links.load_pending, targets)
+        # The worker hands each finished definition to the UI as soon as it
+        # is ready. Waiting for all of them left the scene apparently empty
+        # for two minutes on a 19-link project, even though the UI stayed
+        # responsive.
+        ready = Queue()
+
+        def _load_all():
+            library_links.load_pending(
+                targets, on_one=lambda g, l, p: ready.put((g, l, p)))
+
+        future = pool.submit(_load_all)
 
         timer = QTimer(self)
         doc._link_timer = timer
@@ -7735,22 +7746,35 @@ class MainWindow(QMainWindow):
             if doc not in self._documents:     # its tab was closed meanwhile
                 timer.stop()
                 timer.deleteLater()
+                doc._link_timer = None
                 return
-            if not future.done():
-                return
-            timer.stop()
-            timer.deleteLater()
-            doc._link_timer = None
-            try:
-                loaded = future.result()
-                stats = library_links.apply_loaded(scene, loaded)
-                if stats["rebuilt"] or stats["missing"] or stats["empty"]:
-                    # The scene changed after the opening snapshot: refresh
-                    # the render caches without marking the document dirty.
-                    scene.bump_view()
-            except Exception:  # noqa: BLE001 - links are optional
-                logging.getLogger(__name__).exception("could not apply library links")
-            doc.viewport.notify_scene_changed()
+            batch = []
+            while True:
+                try:
+                    batch.append(ready.get_nowait())
+                except Empty:
+                    break
+            if batch:
+                try:
+                    stats = library_links.apply_loaded(scene, batch)
+                    if stats["rebuilt"] or stats["missing"] or stats["empty"]:
+                        # The scene changed after the opening snapshot: refresh
+                        # the render caches without marking the document dirty.
+                        scene.bump_view()
+                except Exception:  # noqa: BLE001 - links are optional
+                    logging.getLogger(__name__).exception(
+                        "could not apply library links")
+                if doc.viewport is not None:
+                    doc.viewport.notify_scene_changed()
+            if future.done() and ready.empty():
+                try:
+                    future.result()             # surfaced once, if it failed
+                except Exception:  # noqa: BLE001 - links are optional
+                    logging.getLogger(__name__).exception(
+                        "could not load library links")
+                timer.stop()
+                timer.deleteLater()
+                doc._link_timer = None
 
         timer.timeout.connect(_apply_when_ready)
         timer.start(30)
