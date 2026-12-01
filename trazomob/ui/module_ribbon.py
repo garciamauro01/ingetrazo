@@ -850,7 +850,7 @@ class TrazoMobModuleRibbonBar(QToolBar):
     def _make_one_library_thumb(self) -> None:
         if not self._library_pending:
             return
-        from views import component_loader
+        from trazomob.integrations import component_loader
 
         entry = self._library_pending.pop(0)
         ident = str(entry.get("id") or "")

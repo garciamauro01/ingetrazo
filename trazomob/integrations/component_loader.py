@@ -20,7 +20,7 @@ from pathlib import Path
 
 from PySide6.QtGui import QMatrix4x4
 
-from core import user_library
+from trazomob.integrations import user_library
 from core.group import Group, iter_placements, transformed_mesh, world_mesh
 from core.mesh import Mesh
 from core.scene import Scene

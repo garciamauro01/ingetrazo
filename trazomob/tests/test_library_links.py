@@ -18,7 +18,7 @@ from core.mesh import Mesh
 from core.scene import Scene
 from formats import igz
 from trazomob.integrations import library_links
-from views import component_loader
+from trazomob.integrations import component_loader
 
 
 @pytest.fixture()

@@ -215,7 +215,7 @@ def link_imported_group(group, source=None, *, digest: str | None = None,
         "index": int(index),
     }
     try:
-        from views.component_loader import size_cm
+        from trazomob.integrations.component_loader import size_cm
         cm = size_cm(flat)
         if cm and any(v > 0.0 for v in cm):
             entry_payload["cm"] = [float(v) for v in cm]
@@ -241,7 +241,7 @@ def _flatten_in_place(group):
     children = getattr(group, "children", None)
     if not children:
         return group                    # já é uma malha só, local
-    from views.component_loader import flatten
+    from trazomob.integrations.component_loader import flatten
     saved = getattr(group, "xform", None)
     group.xform = None                  # dobra os filhos, não o pai
     try:
@@ -713,7 +713,7 @@ def _definition(link: dict):
 def _load_user(entry: dict, ident: str):
     """Lê a ficha do usuário: primeiro a atual, depois a guardada no link."""
     from trazomob.integrations import user_library
-    from views import component_loader
+    from trazomob.integrations import component_loader
 
     candidates = []
     if ident:
@@ -833,7 +833,7 @@ def _read_igz_group(path: Path):
 def _reimport(path: Path, entry: dict):
     """Relê o arquivo de origem quando o cache sumiu."""
     from core.scene import Scene
-    from views.component_loader import flatten
+    from trazomob.integrations.component_loader import flatten
 
     suffix = path.suffix.lower()
     scene = Scene()

@@ -16,7 +16,7 @@ from trazomob.integrations import user_library
 from core.group import Group
 from core.mesh import Mesh
 from trazomob.integrations import decor_bake, library_links
-from views import component_loader
+from trazomob.integrations import component_loader
 
 
 @pytest.fixture()

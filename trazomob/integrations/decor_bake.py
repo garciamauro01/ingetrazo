@@ -84,7 +84,7 @@ def _norm_config(*, matrix=None, cm=None, anchor: str = "base",
 
 def matrix_for_entry(entry: dict) -> tuple:
     """A mesma matriz que ``component_loader.load_component`` calcularia."""
-    from views import component_loader
+    from trazomob.integrations import component_loader
 
     matrix = entry.get("matrix")
     if matrix:
@@ -281,7 +281,7 @@ def bake_source(path: Path, *, name: str | None = None, index: int = 0,
         if matrix and not _is_identity_matrix(matrix):
             group = _apply_matrix(group, matrix)
         if config.get("fitted"):
-            from views import component_loader
+            from trazomob.integrations import component_loader
             group = component_loader.fit(group,
                                          cm=config.get("cm") or None,
                                          anchor=config.get("anchor") or "base")
@@ -294,7 +294,7 @@ def bake_source(path: Path, *, name: str | None = None, index: int = 0,
         return None
     meta["faces"] = face_count(group)
     meta["vertices"] = vertex_count(group)
-    from views import component_loader
+    from trazomob.integrations import component_loader
     lo, hi = component_loader.bounds(group)
     meta["bounds"] = [list(lo), list(hi)]
     try:
@@ -391,7 +391,7 @@ def load_component_fast(entry: dict, *, anchor: str = "base",
     if group is None:
         return None
     from trazomob.integrations import user_library
-    from views import component_loader
+    from trazomob.integrations import component_loader
 
     src = source_of(entry)
     group.name = str(entry.get("nombre") or src.stem)

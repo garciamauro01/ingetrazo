@@ -567,7 +567,7 @@ def replace_geometry(
     from core.group import Group
     from core.scene import Scene
     from formats import igz
-    from views import component_loader
+    from trazomob.integrations import component_loader
 
     children = getattr(group, "children", None)
     saved_xform = getattr(group, "xform", None)

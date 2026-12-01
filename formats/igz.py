@@ -1795,6 +1795,11 @@ def load_into(scene, path: Path, progress=None) -> None:
     gc.disable()
     try:
         _load_into_inner(scene, path, progress)
+        try:
+            from trazomob.integrations import library_links
+            library_links.rebuild_scene_links(scene)
+        except Exception:
+            pass
     finally:
         if _gc_was_enabled:
             gc.enable()
