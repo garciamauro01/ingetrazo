@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtGui import QVector3D
 
-from core import user_library
+from trazomob.integrations import user_library
 from core.group import Group
 from core.mesh import Mesh
 from trazomob.integrations import decor_bake, library_links

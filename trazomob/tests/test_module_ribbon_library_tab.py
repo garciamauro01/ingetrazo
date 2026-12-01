@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from core import user_library
+from trazomob.integrations import user_library
 from trazomob.integrations import platform as host
 from trazomob.ui import module_ribbon
 from trazomob.ui.module_ribbon import TrazoMobModuleRibbonBar
@@ -155,7 +155,7 @@ def test_edit_button_opens_component_dialog(ribbon, monkeypatch):
         def exec(self):
             return QDialog.Accepted
 
-    monkeypatch.setattr("views.user_library_dialog.ComponentDialog", FakeDialog)
+    monkeypatch.setattr("trazomob.integrations.user_library_dialog.ComponentDialog", FakeDialog)
     tabs = _category_tabs(bar)
     grid = tabs.widget(0).currentWidget().findChild(QListWidget)
     grid.setCurrentRow(0)

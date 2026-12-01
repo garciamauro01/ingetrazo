@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtGui import QMatrix4x4, QVector3D
 
-from core import user_library
+from trazomob.integrations import user_library
 from core.group import Group
 from core.mesh import Mesh
 from core.scene import Scene

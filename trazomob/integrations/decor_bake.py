@@ -58,7 +58,7 @@ def source_of(entry: dict) -> Path | None:
     if not isinstance(entry, dict):
         return None
     try:
-        from core import user_library
+        from trazomob.integrations import user_library
         resolved = user_library.resolve(entry)
     except Exception:  # noqa: BLE001 - host sem resolve, cai para os campos
         resolved = None
@@ -390,7 +390,7 @@ def load_component_fast(entry: dict, *, anchor: str = "base",
     group = _prebaked_group(entry, anchor=anchor or "base")
     if group is None:
         return None
-    from core import user_library
+    from trazomob.integrations import user_library
     from views import component_loader
 
     src = source_of(entry)

@@ -142,7 +142,7 @@ def _snapshot(entry: dict) -> dict:
 def _revision_of(entry: dict) -> str | None:
     """``mtime_ns:size`` do arquivo: muda quando a biblioteca muda."""
     try:
-        from core import user_library
+        from trazomob.integrations import user_library
         path = user_library.resolve(entry)
     except Exception:  # noqa: BLE001 - revisão é otimização, não requisito
         path = None
@@ -173,7 +173,7 @@ def cache_root() -> Path:
     biblioteca e seja compartilhado entre documentos: o mesmo sofá importado
     em dez projetos é processado uma vez.
     """
-    from core import user_library
+    from trazomob.integrations import user_library
     return user_library.library_root() / CACHE_DIR
 
 
@@ -712,7 +712,7 @@ def _definition(link: dict):
 
 def _load_user(entry: dict, ident: str):
     """Lê a ficha do usuário: primeiro a atual, depois a guardada no link."""
-    from core import user_library
+    from trazomob.integrations import user_library
     from views import component_loader
 
     candidates = []

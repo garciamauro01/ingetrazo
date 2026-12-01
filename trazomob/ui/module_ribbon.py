@@ -560,7 +560,7 @@ class TrazoMobModuleRibbonBar(QToolBar):
             button.clicked.connect(slot)
             action_row.addWidget(button)
 
-        from views.user_library_transfer import export_library, import_library
+        from trazomob.integrations.user_library_transfer import export_library, import_library
 
         transfer = QPushButton(tr("Transfer…"))
         transfer_menu = QMenu(transfer)
@@ -593,7 +593,7 @@ class TrazoMobModuleRibbonBar(QToolBar):
         """Reconstrói as abas quando o manifesto do usuário muda."""
         if not hasattr(self, "_library_host"):
             return
-        from core import user_library
+        from trazomob.integrations import user_library
 
         try:
             revision = user_library.revision()
@@ -729,8 +729,8 @@ class TrazoMobModuleRibbonBar(QToolBar):
             tr("{n} of {total} components", n=visible, total=total))
 
     def _make_library_page(self, entries: list[dict]) -> QWidget:
-        from core import user_library
-        from views import library_grid
+        from trazomob.integrations import user_library
+        from trazomob.integrations import library_grid
 
         page = QWidget()
         page_lay = QVBoxLayout(page)
@@ -761,7 +761,7 @@ class TrazoMobModuleRibbonBar(QToolBar):
         return page
 
     def _library_tooltip(self, entry: dict) -> str:
-        from core import user_library
+        from trazomob.integrations import user_library
 
         parts = [str(entry.get("nombre") or "")]
         for key in ("marca", "modelo"):
@@ -803,7 +803,7 @@ class TrazoMobModuleRibbonBar(QToolBar):
         entry = item.data(Qt.UserRole) if item is not None else None
         if not isinstance(entry, dict) or not entry:
             return
-        from views.user_library_dialog import ComponentDialog
+        from trazomob.integrations.user_library_dialog import ComponentDialog
 
         dialog = ComponentDialog(self, entry=entry)
         if dialog.exec() != QDialog.Accepted:
@@ -817,7 +817,7 @@ class TrazoMobModuleRibbonBar(QToolBar):
         self.refresh_user_library(force=True)
 
     def _fill_library_thumbs(self) -> None:
-        from core import user_library
+        from trazomob.integrations import user_library
 
         for grid in list(getattr(self, "_library_lists", [])):
             rect = grid.viewport().rect()
@@ -877,7 +877,7 @@ class TrazoMobModuleRibbonBar(QToolBar):
             self._update_library_status()
 
     def _reload_library_icon(self, ident: str) -> None:
-        from core import user_library
+        from trazomob.integrations import user_library
 
         thumb = user_library.thumbnail(ident)
         if thumb is None:
@@ -917,7 +917,7 @@ class TrazoMobModuleRibbonBar(QToolBar):
             QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            from core import user_library
+            from trazomob.integrations import user_library
             added = user_library.add_folder(
                 folder, recursive=answer == QMessageBox.Yes)
         except Exception as exc:  # noqa: BLE001
