@@ -120,3 +120,21 @@ def setup_host_features(ctx: BootstrapContext) -> None:
             ctx.sidebar_panel.focus_panel,
             tip=tr("Abre o editor de módulos dinâmicos na barra lateral."),
         )
+
+    from PySide6.QtWidgets import QApplication
+    win = (
+        getattr(ctx.app, "_window", None)
+        or getattr(ctx.app, "_win", None)
+        or (ctx.sidebar_panel.window() if ctx.sidebar_panel is not None else None)
+        or host.window_of(viewport=ctx.active_viewport())
+        or next((x for x in QApplication.topLevelWidgets() if hasattr(x, "addToolBar")), None)
+    )
+    if win is not None and getattr(win, "_trazomob_module_ribbon", None) is None:
+        from PySide6.QtCore import Qt
+        from ...ui.module_ribbon import TrazoMobModuleRibbonBar
+
+        vp = ctx.active_viewport() or getattr(win, "viewport", None)
+        ribbon = TrazoMobModuleRibbonBar(win, vp, ctx.sidebar_panel)
+        win._trazomob_module_ribbon = ribbon
+        if hasattr(win, "addToolBar"):
+            win.addToolBar(Qt.TopToolBarArea, ribbon)
