@@ -273,7 +273,7 @@ def _write_cache(group, path: Path) -> None:
     saved = getattr(group, "xform", None)
     group.xform = None
     try:
-        igz.save_scene(scene, path, binary=True)
+        igz.save_scene(scene, path)
     finally:
         group.xform = saved
 
