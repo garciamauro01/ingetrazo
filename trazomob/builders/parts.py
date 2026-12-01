@@ -420,6 +420,204 @@ class CustomPartsBuilder:
         return groups
 
     @classmethod
+    def build_gaveteiro_avulso(
+        cls,
+        largura_mm: float,
+        altura_mm: float,
+        profundidade_mm: float,
+        *,
+        num_gavetas: int = 4,
+        opcao: str = "B",
+        larg_travessa_mm: float = 60.0,
+        esp_travessa_mm: float | None = None,
+        esp_mm: float = 15.0,
+        rodape_mm: float = 80.0,
+        puxador_tipo: str = "sem_puxador",
+        material: str | None = None,
+        material_frentes: str | None = None,
+        material_gaveta: str | None = None,
+        material_fundo: str | None = None,
+        esp_gaveta_mm: float = 15.0,
+        esp_fundo_gaveta_mm: float = 6.0,
+        folga_corredica_mm: float = 26.0,
+        afastamento_lateral: str = "ambos",
+        offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        mat_ctx: ModuloMaterialContext | None = None,
+    ) -> list[Group]:
+        """Gaveteiro de guarda-roupa montado com peças avulsas e gavetas canônicas.
+
+        Regras de montagem e parametrização:
+        - Rodapé configurável, inclusive rodape_mm = 0 (assentamento direto no piso).
+        - Chapas padrão de 15 mm (caixa, frentes e réguas), com fundo de gaveta independente (ex: 6 mm).
+        - Número de gavetas configurável com distribuição de alturas exatamente iguais.
+        - Frentes sem puxadores externos sobrepostos (padrão sem_puxador / encaixes para mãos).
+        - Tampo sobreposto sem abas sobressalentes nas laterais ou frente (largura = L, profundidade = P).
+        - Afastamento lateral determinado pela configuração de montagem:
+          * Opção A (engrosso): réguas externas paralelas às laterais (engrosso com 2 camadas por lado).
+          * Opção B (perpendicular): réguas giradas 90° perpendiculares à lateral.
+          Ambas as opções respeitam a mesma altura de rodapé R e preservam a geometria sem deformação.
+        """
+        from ..builders.drawers import CanonicalDrawerBuilder
+
+        L = float(largura_mm)
+        A = float(altura_mm)
+        P = float(profundidade_mm)
+        E = float(esp_mm)
+        R = max(0.0, float(rodape_mm))
+        ox, oy, oz = offset
+
+        op = str(opcao or "B").strip().upper()
+        larg_travessa = float(larg_travessa_mm)
+        esp_travessa = float(esp_travessa_mm) if esp_travessa_mm is not None else E
+
+        # Determina a distância dos afastadores pela configuração de montagem:
+        # Nas duas opções o módulo preserva a caixa e o rodapé de forma estável.
+        # Tampo sobreposto sem abas excedentes (largura = L, prof = P).
+        larg_tampo = L
+        x_tampo = 0.0
+        aba_tampo = 0.0
+        folga_frente = 3.0
+
+        if op == "A":
+            camadas = 2
+            afastador = esp_travessa
+        else:
+            camadas = 1
+            afastador = larg_travessa
+
+        af_norm = str(afastamento_lateral or "ambos").strip().lower()
+        tem_afast_esq = af_norm in ("ambos", "esquerdo", "esq", "left")
+        tem_afast_dir = af_norm in ("ambos", "direito", "dir", "right")
+        afast_esq = afastador if tem_afast_esq else 0.0
+        afast_dir = afastador if tem_afast_dir else 0.0
+
+        # A altura do corpo vai de R até A - E (onde assenta o tampo de espessura E)
+        z_corpo = R
+        altura_corpo = max(0.10, A - E - z_corpo)
+        z_tampo = A - E
+        z_base = R + E if R > 0.0 else 0.0
+
+        mat_caixa = material or (mat_ctx.material_caixa if mat_ctx else "MDF Branco TX 15mm")
+        mat_frentes = material_frentes or mat_caixa
+        mat_gaveta = material_gaveta or "MDF Branco TX 15mm"
+        mat_fundo = material_fundo or "MDF Fundo 6mm"
+
+        # Posições das laterais e dimensões do vão interno
+        x_lat_esq = afast_esq
+        x_lat_dir = L - afast_dir - E
+        x_vao = afast_esq + E
+        vao = max(0.10, L - afast_esq - afast_dir - 2 * E)
+        larg_frente = max(0.05, vao - 2 * folga_frente)
+
+        def add(groups: list[Group], pedacos: list[Group], nome: str | None = None) -> None:
+            for p in pedacos:
+                if nome:
+                    p.name = nome
+                groups.append(p)
+
+        parts: list[Group] = []
+
+        # Laterais esquerda e direita
+        add(parts, cls.build_peca_avulsa(
+            "lateral_esquerda", E, altura_corpo, P,
+            esp_mm=E, material=mat_caixa,
+            offset=(ox + x_lat_esq / 1000.0, oy, oz + z_corpo / 1000.0),
+        ))
+        add(parts, cls.build_peca_avulsa(
+            "lateral_direita", E, altura_corpo, P,
+            esp_mm=E, material=mat_caixa,
+            offset=(ox + x_lat_dir / 1000.0, oy, oz + z_corpo / 1000.0),
+        ))
+
+        # Tampo sobreposto avulso (sem abas sobressalentes)
+        add(parts, cls.build_peca_avulsa(
+            "tampo_superior", larg_tampo, E, P,
+            esp_mm=E, material=mat_caixa,
+            offset=(ox + x_tampo / 1000.0, oy, oz + z_tampo / 1000.0),
+        ), "Tampo Sobreposto Avulso")
+
+        # Fundo da caixaria
+        esp_fundo = E if E <= 10.0 else 6.0
+        alt_fundo = max(0.05, (A - E) - z_base)
+        add(parts, cls.build_peca_avulsa(
+            "fundo", vao, alt_fundo, esp_fundo,
+            esp_mm=esp_fundo, material=mat_fundo,
+            offset=(ox + x_vao / 1000.0, oy + (P - esp_fundo) / 1000.0,
+                    oz + z_base / 1000.0),
+        ))
+
+        # Travessas e réguas de afastamento
+        lados_afast = []
+        if tem_afast_esq:
+            lados_afast.append(("Esq", 0.0))
+        if tem_afast_dir:
+            lados_afast.append(("Dir", L - (esp_travessa if op == "A" else larg_travessa)))
+
+        if op == "A":
+            # Opção A: engrosso com 2 camadas paralelas encostadas nas laterais
+            for lado, x_base in lados_afast:
+                sinal = 1 if lado == "Esq" else -1
+                for regiao, y_base in (("Frente", 0.0), ("Costas", P - larg_travessa)):
+                    for camada in range(camadas):
+                        x_rg = x_base + sinal * camada * esp_travessa
+                        add(parts, cls.build_peca_avulsa(
+                            "divisoria_vertical", esp_travessa,
+                            altura_corpo, larg_travessa,
+                            esp_mm=esp_travessa, material=mat_caixa,
+                            offset=(ox + x_rg / 1000.0, oy + y_base / 1000.0,
+                                    oz + z_corpo / 1000.0),
+                            cavilha_topo_superior=False,
+                            cavilha_topo_inferior=False,
+                        ), f"Engrosso Externo {lado} {regiao} {camada + 1}")
+        else:
+            # Opção B: travessas perpendiculares nos cantos
+            for lado, x_base in lados_afast:
+                for regiao, y_base in (("Frente", 0.0), ("Costas", P - esp_travessa)):
+                    parts.append(cls.build_travessa_peca(
+                        f"Travessa Perpendicular {lado} {regiao}",
+                        (ox + x_base / 1000.0, oy + y_base / 1000.0,
+                         oz + z_corpo / 1000.0),
+                        (larg_travessa / 1000.0, esp_travessa / 1000.0,
+                         altura_corpo / 1000.0),
+                        mat_caixa,
+                        ctx=mat_ctx,
+                    ))
+
+        # Gavetas com alturas exatamente iguais e frentes sem puxadores sobrepostos
+        n_gav = max(1, int(num_gavetas))
+        alt_vao_total = (A - E) - z_base
+        prof_vao_m = (P - E - 10.0) / 1000.0
+
+        pux_tipo = str(puxador_tipo or "sem_puxador").strip().lower()
+
+        add(parts, CanonicalDrawerBuilder.build_stack_gaveteiro(
+            prefixo="Gaveta",
+            num_gavetas=n_gav,
+            x_vao=ox + (x_vao / 1000.0),
+            y_vao=oy,
+            z_vao=oz + (z_base / 1000.0),
+            larg_vao=vao / 1000.0,
+            prof_vao=prof_vao_m,
+            alt_vao=alt_vao_total / 1000.0,
+            larg_frente=larg_frente / 1000.0,
+            folga_frente_m=folga_frente / 1000.0,
+            esp_frente_m=E / 1000.0,
+            material_frente=mat_frentes,
+            material_gaveta=mat_gaveta,
+            esp_gaveta_mm=esp_gaveta_mm,
+            material_fundo_gaveta=mat_fundo,
+            esp_fundo_gaveta_mm=esp_fundo_gaveta_mm,
+            folga_corredica_mm=folga_corredica_mm,
+            puxador_tipo=pux_tipo,
+            puxador_pos="topo",
+            mat_ctx=mat_ctx,
+        ))
+
+        return parts
+
+        return parts
+
+    @classmethod
     def build_rodape_fechado(
         cls,
         largura_mm: float,
@@ -743,7 +941,7 @@ class CustomPartsBuilder:
         A = max(0.30, float(altura_mm) / 1000.0)
         P = max(0.045, float(prof_mm) / 1000.0)
         E_frente = max(0.006, float(esp_mm) / 1000.0)
-        n_portas = max(2, min(4, int(num_portas)))
+        n_portas = max(1, min(4, int(num_portas)))
         transpasse = max(0.0, float(transpasse_mm) / 1000.0)
 
         cor_frente = cls.get_material_color(material)
@@ -751,20 +949,50 @@ class CustomPartsBuilder:
 
         groups: list[Group] = []
 
-        # 1. Double Aluminum Tracks (Bottom and Top)
-        prof_trilho = min(0.045, P)
+        # 1. Double Aluminum Tracks (Bottom and Top) - perfil extrudado fino com canaletas escuras
+        prof_trilho = min(0.055, P)
+        cor_alu = (0.62, 0.65, 0.69)
+        cor_canal = (0.20, 0.22, 0.25)
+        # Trilho inferior: base fina (2mm) + fundo escuro + 3 nervuras finas (1.5mm)
         groups.append(create_board_group(
-            "Portas Correr - Trilho Inferior",
+            "Portas Correr - Trilho Inferior Base",
             (ox, oy, oz),
-            (L, prof_trilho, 0.008),
-            "Alumínio Anodizado", color=(0.75, 0.77, 0.80),
+            (L, prof_trilho, 0.002),
+            "Alumínio Anodizado", color=cor_alu,
         ))
         groups.append(create_board_group(
-            "Portas Correr - Trilho Superior",
-            (ox, oy, oz + A - 0.035),
-            (L, prof_trilho, 0.035),
-            "Alumínio Anodizado", color=(0.75, 0.77, 0.80),
+            "Portas Correr - Trilho Inferior Canal",
+            (ox, oy + 0.002, oz + 0.002),
+            (L, prof_trilho - 0.004, 0.001),
+            "Alumínio Anodizado", color=cor_canal,
         ))
+        for idx_g, y_g in enumerate((oy, oy + prof_trilho * 0.5 - 0.00075, oy + prof_trilho - 0.0015)):
+            groups.append(create_board_group(
+                f"Portas Correr - Trilho Inferior Guia {idx_g + 1}",
+                (ox, y_g, oz + 0.002),
+                (L, 0.0015, 0.005),
+                "Alumínio Anodizado", color=cor_alu,
+            ))
+        # Trilho superior: topo fino (2mm) + fundo escuro + 3 abas finas (1.5mm) formando canal duplo
+        groups.append(create_board_group(
+            "Portas Correr - Trilho Superior Base",
+            (ox, oy, oz + A - 0.002),
+            (L, prof_trilho, 0.002),
+            "Alumínio Anodizado", color=cor_alu,
+        ))
+        groups.append(create_board_group(
+            "Portas Correr - Trilho Superior Canal",
+            (ox, oy + 0.002, oz + A - 0.004),
+            (L, prof_trilho - 0.004, 0.002),
+            "Alumínio Anodizado", color=cor_canal,
+        ))
+        for idx_a, y_a in enumerate((oy, oy + prof_trilho * 0.5 - 0.00075, oy + prof_trilho - 0.0015)):
+            groups.append(create_board_group(
+                f"Portas Correr - Trilho Superior Aba {idx_a + 1}",
+                (ox, y_a, oz + A - 0.024),
+                (L, 0.0015, 0.022),
+                "Alumínio Anodizado", color=cor_alu,
+            ))
 
         # 2. Door leaf cut calculation (2, 3, or 4 doors)
         # For sliding doors, when puxador_pos is "padrao"/"auto"/"superior" and puxador_tipo is "perfil" or "alca",
@@ -780,7 +1008,13 @@ class CustomPartsBuilder:
         y_trilho_frontal = oy + 0.004
         y_trilho_traseiro = oy + 0.004 + E_frente + 0.012
 
-        if n_portas == 2:
+        if n_portas == 1:
+            # 1 Door: full width on front track
+            larg_porta = L
+            portas_cfg = [
+                (ox, y_trilho_frontal),
+            ]
+        elif n_portas == 2:
             # 2 Doors: 1 central overlap (30mm)
             larg_porta = (L + transpasse) / 2.0
             slide_dist = max(0.05, larg_porta - transpasse)

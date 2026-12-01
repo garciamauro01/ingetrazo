@@ -169,15 +169,11 @@ class SidebarModuleLoaderMixin:
                 # Camas baú, cabeceira e beliche não possuem portas nem gavetas
                 self.lbl_qtd_elem.setVisible(False)
                 self.sp_qtd_elem.setVisible(False)
-            elif is_peca_avulsa and tipo != "peca_portas_correr":
+            elif is_peca_avulsa and tipo not in ("peca_portas_correr", "peca_gaveteiro_avulso"):
                 # Peças avulsas comuns não possuem seletor de portas/gavetas
                 self.lbl_qtd_elem.setVisible(False)
                 self.sp_qtd_elem.setVisible(False)
-            elif tipo == "balcao_forno":
-                # Balcão forno: não tem seletor de quantidade de gavetas (tem apenas 1 gaveta opcional configurada na aba de ajustes)
-                self.lbl_qtd_elem.setVisible(False)
-                self.sp_qtd_elem.setVisible(False)
-            elif is_gaveteiro and tipo == "gaveteiro":
+            elif is_gaveteiro and tipo in ("gaveteiro", "peca_gaveteiro_avulso"):
                 self.lbl_qtd_elem.setVisible(True)
                 self.sp_qtd_elem.setVisible(True)
                 self.lbl_qtd_elem.setText(tr("Gavetas:"))
@@ -631,10 +627,10 @@ class SidebarModuleLoaderMixin:
                 and not (is_peca_avulsa and not str(tipo).startswith(("peca_porta", "peca_frente_gaveta")))
             )
             tem_estrutura_interna = (
-                (has_prat_suportadas or supports_divisoes or has_gavetas_suportadas or has_fundo_suportado or has_rodape_suportado or is_misto or tipo in ("balcao_misto", "balcao_forno", "cama_colmeia"))
+                (has_prat_suportadas or supports_divisoes or has_gavetas_suportadas or has_fundo_suportado or has_rodape_suportado or is_misto or tipo in ("balcao_misto", "balcao_forno", "cama_colmeia", "peca_gaveteiro_avulso"))
                 and not is_pedra
                 and (not is_cama or tipo == "cama_colmeia")
-                and not (is_peca_avulsa and tipo != "peca_portas_correr")
+                and not (is_peca_avulsa and tipo not in ("peca_portas_correr", "peca_gaveteiro_avulso"))
             )
 
             if hasattr(self, "sec_dimensoes"):
@@ -650,7 +646,7 @@ class SidebarModuleLoaderMixin:
                 self.sec_ajustes.set_tab_visible(
                     (not is_cama or tipo == "cama_colmeia")
                     and tipo != "bancada_tampao_engrossado"
-                    and not (is_peca_avulsa and tipo not in ("peca_tampo_engrossado", "peca_divisoria_vertical", "peca_prateleiras_avulsas", "peca_gaveta_avulsa", "gaveta_avulsa"))
+                    and not (is_peca_avulsa and tipo not in ("peca_tampo_engrossado", "peca_divisoria_vertical", "peca_prateleiras_avulsas", "peca_gaveta_avulsa", "gaveta_avulsa", "peca_gaveteiro_avulso"))
                 )
             if hasattr(self, "_pedra_sidebar_widgets"):
                 for w in self._pedra_sidebar_widgets:
@@ -661,6 +657,20 @@ class SidebarModuleLoaderMixin:
                     w.setVisible(tipo == "cama_colmeia")
 
             is_maleiro = (tipo == "armario_maleiro_tamponado")
+            if is_maleiro and hasattr(self, "chk_ocultar_portas"):
+                self.chk_ocultar_portas.blockSignals(True)
+                self.chk_ocultar_portas.setChecked(bool(params.get("ocultar_portas", False)))
+                self.chk_ocultar_portas.blockSignals(False)
+            if is_maleiro and hasattr(self, "cb_tamp_esq"):
+                self.cb_tamp_esq.blockSignals(True)
+                idx_te = self.cb_tamp_esq.findData(str(params.get("tipo_tamponamento_esq", "fechado")))
+                self.cb_tamp_esq.setCurrentIndex(max(0, idx_te))
+                self.cb_tamp_esq.blockSignals(False)
+            if is_maleiro and hasattr(self, "cb_tamp_dir"):
+                self.cb_tamp_dir.blockSignals(True)
+                idx_td = self.cb_tamp_dir.findData(str(params.get("tipo_tamponamento_dir", "fechado")))
+                self.cb_tamp_dir.setCurrentIndex(max(0, idx_td))
+                self.cb_tamp_dir.blockSignals(False)
             if hasattr(self, "_armario_maleiro_sidebar_widgets"):
                 for w in self._armario_maleiro_sidebar_widgets:
                     w.setVisible(is_maleiro)
@@ -843,7 +853,7 @@ class SidebarModuleLoaderMixin:
                         self.chk_tem_area_molhada.setChecked(bool(params.get("tem_area_molhada", True)))
             else:
                 # Restaura visibilidade para marcenaria tradicional
-                show_rodape = has_rodape_suportado and not is_pedra and not is_cama and not is_peca_avulsa
+                show_rodape = has_rodape_suportado and not is_pedra and not is_cama and not (is_peca_avulsa and tipo != "peca_gaveteiro_avulso")
                 if hasattr(self, "lbl_rodape"):
                     self.lbl_rodape.setVisible(show_rodape)
                 self.sp_rodape.setVisible(show_rodape)
@@ -894,7 +904,7 @@ class SidebarModuleLoaderMixin:
                     self.lbl_prateleiras.setVisible(has_prat_suportadas and not is_maleiro)
                 self.sp_prateleiras.setVisible(has_prat_suportadas and not is_maleiro)
 
-                show_fundo = has_fundo_suportado and not is_cama and not is_peca_avulsa
+                show_fundo = has_fundo_suportado and not is_cama and not (is_peca_avulsa and tipo != "peca_gaveteiro_avulso")
                 if hasattr(self, "_fundo_sidebar_widgets"):
                     for w in self._fundo_sidebar_widgets:
                         w.setVisible(show_fundo)
@@ -1064,6 +1074,17 @@ class SidebarModuleLoaderMixin:
                 tipo_eng = str(params.get("tipo_engrosso", "3_lados")).lower()
                 tipo_eng_map = {"3_lados": 0, "4_lados": 1, "1_lado": 2, "apenas_frontal": 2}
                 self.cb_tampo_tipo_engrosso.setCurrentIndex(tipo_eng_map.get(tipo_eng, 0))
+
+            # ── Troca Dinâmica para Gaveteiro Guarda-Roupa Avulso ──
+            is_gaveteiro_avulso = (tipo == "peca_gaveteiro_avulso")
+            if hasattr(self, "_gaveteiro_sidebar_widgets"):
+                for w in self._gaveteiro_sidebar_widgets:
+                    w.setVisible(is_gaveteiro_avulso)
+            if is_gaveteiro_avulso and hasattr(self, "cb_gaveteiro_opcao"):
+                opcao_gav = str(params.get("opcao", "B")).strip().upper()
+                self.cb_gaveteiro_opcao.setCurrentIndex(0 if opcao_gav == "A" else 1)
+                larg_gav = int(round(float(params.get("larg_travessa_mm", 60.0))))
+                self.sp_gaveteiro_larg_travessa.setValue(larg_gav)
 
             # ── Troca Dinâmica para Divisória Vertical (peca_divisoria_vertical) ──
             is_div_vert = (tipo in ("peca_divisoria_vertical", "divisoria_vertical"))

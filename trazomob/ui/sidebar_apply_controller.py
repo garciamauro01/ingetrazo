@@ -73,7 +73,7 @@ class SidebarApplyMixin:
         is_cama = str(tipo).startswith("cama_") or tipo in ("bicama", "beliche")
         is_peca_avulsa = str(tipo).startswith("peca_") or tipo in ("rodape_fechado", "rodape_avulso")
 
-        is_gaveteiro = (tipo == "gaveteiro")
+        is_gaveteiro = (tipo in ("gaveteiro", "peca_gaveteiro_avulso"))
         if is_gaveteiro:
             new_params["num_gavetas"] = int(self.sp_qtd_elem.value())
         elif tipo in ("cama_gaveteiros", "bicama"):
@@ -158,6 +158,20 @@ class SidebarApplyMixin:
                 new_params["larg_regua_fechamento_mm"] = float(self.sp_larg_regua_canto.value())
             if hasattr(self, "sp_dist_regua_canto"):
                 new_params["dist_regua_fechamento_mm"] = float(self.sp_dist_regua_canto.value())
+
+        if tipo == "armario_maleiro_tamponado":
+            if hasattr(self, "sp_num_caixas"):
+                n_cx = int(self.sp_num_caixas.value())
+                new_params["num_caixas"] = n_cx
+                new_params["num_portas"] = n_cx
+            if hasattr(self, "cb_modo_caixaria"):
+                new_params["modo_caixaria"] = str(self.cb_modo_caixaria.currentData() or "isoladas")
+            if hasattr(self, "chk_ocultar_portas"):
+                new_params["ocultar_portas"] = bool(self.chk_ocultar_portas.isChecked())
+            if hasattr(self, "cb_tamp_esq"):
+                new_params["tipo_tamponamento_esq"] = str(self.cb_tamp_esq.currentData() or "fechado")
+            if hasattr(self, "cb_tamp_dir"):
+                new_params["tipo_tamponamento_dir"] = str(self.cb_tamp_dir.currentData() or "fechado")
         if hasattr(self, "cb_esq_lado_abertura") and self.cb_esq_lado_abertura.isVisible():
             new_params["lado_abertura"] = "esquerda" if self.cb_esq_lado_abertura.currentIndex() == 1 else "direita"
         if hasattr(self, "cb_esq_sentido_abertura") and self.cb_esq_sentido_abertura.isVisible():
@@ -332,6 +346,13 @@ class SidebarApplyMixin:
                     if 0 <= idx_snap < len(SNAP_PAREDE_OPCOES)
                     else "auto"
                 )
+
+        # Parâmetros do Gaveteiro Guarda-Roupa Avulso
+        if tipo == "peca_gaveteiro_avulso":
+            if hasattr(self, "cb_gaveteiro_opcao"):
+                new_params["opcao"] = "A" if self.cb_gaveteiro_opcao.currentIndex() == 0 else "B"
+            if hasattr(self, "sp_gaveteiro_larg_travessa"):
+                new_params["larg_travessa_mm"] = float(self.sp_gaveteiro_larg_travessa.value())
 
         # Parâmetros de Divisória Vertical (peca_divisoria_vertical)
         if tipo in ("peca_divisoria_vertical", "divisoria_vertical") and hasattr(self, "cb_cavilhas_divisoria"):

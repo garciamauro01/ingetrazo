@@ -14,23 +14,21 @@ from core.group import Group
 
 def get_piece_aabb(piece: Group) -> tuple[float, float, float, float, float, float] | None:
     """Calcula a caixa delimitadora AABB (min_x, max_x, min_y, max_y, min_z, max_z) dos vértices da peça."""
+    from core.group import _local_points
+
     mesh = getattr(piece, "mesh", None)
-    if mesh is None or not getattr(mesh, "vertices", None):
+    if mesh is None:
         return None
-    min_x = min_y = min_z = float("inf")
-    max_x = max_y = max_z = float("-inf")
-    for v in mesh.vertices:
-        p = getattr(v, "position", v)
-        x, y, z = p.x(), p.y(), p.z()
-        min_x = min(min_x, x)
-        max_x = max(max_x, x)
-        min_y = min(min_y, y)
-        max_y = max(max_y, y)
-        min_z = min(min_z, z)
-        max_z = max(max_z, z)
-    if min_x == float("inf"):
+    pts = _local_points(mesh)
+    if pts is None or len(pts) == 0:
         return None
-    return (min_x, max_x, min_y, max_y, min_z, max_z)
+    mins = pts.min(axis=0)
+    maxs = pts.max(axis=0)
+    return (
+        float(mins[0]), float(maxs[0]),
+        float(mins[1]), float(maxs[1]),
+        float(mins[2]), float(maxs[2]),
+    )
 
 
 def aabb_intersect(

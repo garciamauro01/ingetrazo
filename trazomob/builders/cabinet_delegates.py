@@ -170,6 +170,11 @@ class DelegatesMixin:
         return CustomPartsBuilder.build_peca_avulsa(*args, **kwargs)
 
     @classmethod
+    def build_gaveteiro_avulso(cls, *args, **kwargs) -> list[Group]:
+        from ..builders.parts import CustomPartsBuilder
+        return CustomPartsBuilder.build_gaveteiro_avulso(*args, **kwargs)
+
+    @classmethod
     def build_tampo_engrossado(cls, *args, **kwargs) -> list[Group]:
         from ..builders.parts import CustomPartsBuilder
         return CustomPartsBuilder.build_tampo_engrossado(*args, **kwargs)

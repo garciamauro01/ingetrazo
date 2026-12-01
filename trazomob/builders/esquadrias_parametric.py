@@ -122,10 +122,10 @@ def build_porta_giro(largura_mm: float=800.0, altura_mm: float=2100.0, esp_pared
     )
     pieces.append(folha_grp)
 
-    # --- D. Maçaneta Metálica tipo Alavanca ---
+    # --- D. Maçaneta Metálica tipo Alavanca (sempre no lado oposto à dobradiça) ---
     alt_macaneta = oz + 1.00  # 1 metro de altura padrão ABNT
     recuo_mac = 0.05
-    x_mac = (x_folha + recuo_mac) if is_left else (x_folha + w_folha - recuo_mac)
+    x_mac = (x_folha + w_folha - recuo_mac) if is_left else (x_folha + recuo_mac)
 
     # Roseta / Placa da maçaneta
     pieces.append(create_board_group(
@@ -138,7 +138,7 @@ def build_porta_giro(largura_mm: float=800.0, altura_mm: float=2100.0, esp_pared
     # Haste alavanca
     pieces.append(create_board_group(
         name="Alavanca Maçaneta Frontal",
-        origin=(x_mac - (0.0 if is_left else 0.09), y_folha + E_folha + 0.03, alt_macaneta - 0.01),
+        origin=(x_mac - (0.09 if is_left else 0.0), y_folha + E_folha + 0.03, alt_macaneta - 0.01),
         size=(0.09, 0.015, 0.02),
         material="Metal",
         color=cor_metal,

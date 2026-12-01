@@ -246,7 +246,7 @@ def build_wall_occluder_context(vp, wall_group) -> dict[str, any] | None:
         try:
             idx = vp._pick_index()
             entities = getattr(idx, "entities", None) if idx is not None else None
-            if idx is not None and entities:
+            if idx is not None and entities and isinstance(entities, (list, tuple)):
                 import numpy as np
                 scene = getattr(vp, "scene", None)
                 cache_key = (

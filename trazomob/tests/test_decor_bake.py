@@ -203,10 +203,13 @@ def test_load_group_fast_uses_the_baked_cache(library_root, tmp_path, fake_impor
     # Sem ``name``, o rótulo vem da origem — não do hash do .igz.
     assert decor_bake.load_group_fast(src, matrix=None).name == src.stem
 
-    # Um .igz já nativo nunca é re-assado: o host lê direto.
+    # Um .igz nativo também entra no cache: fit/flatten custam caro mesmo
+    # quando o formato já é nativo. A leitura rápida devolve o grupo assado.
     cached = next(p for p in (library_root / "_cache" / "baked").rglob("*.igz"))
-    assert decor_bake.load_group_fast(cached, matrix=None) is None
-    assert len(fake_import) == 3
+    cached_group = decor_bake.load_group_fast(cached, matrix=None)
+    assert isinstance(cached_group, Group)
+    assert len(cached_group.mesh.faces) == 144
+    assert len(fake_import) == 4
 
 
 def test_register_bakes_when_adding_to_library(library_root, tmp_path, fake_import):
@@ -258,8 +261,8 @@ def test_baked_geometry_preserves_the_host_matrix(library_root, tmp_path):
 
 
 def test_non_decoration_formats_are_ignored(library_root, tmp_path, fake_import):
-    native = tmp_path / "tapete.igz"
-    native.write_bytes(b"igz")
-    assert decor_bake.bake_source(native) is None
-    assert decor_bake.load_for_entry({"origen": str(native)}) is None
+    other = tmp_path / "tapete.txt"
+    other.write_bytes(b"not a model")
+    assert decor_bake.bake_source(other) is None
+    assert decor_bake.load_for_entry({"origen": str(other)}) is None
     assert not fake_import

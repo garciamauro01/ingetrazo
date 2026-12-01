@@ -197,6 +197,13 @@ def extract_ui_module_params(form_owner: Any, base_params: dict[str, Any] | None
         params["larg_travessa_frontal_mm"] = float(form_owner.sp_larg_travessa_frontal.value())
     if hasattr(form_owner, "sp_larg_travessa_traseira"):
         params["larg_travessa_traseira_mm"] = float(form_owner.sp_larg_travessa_traseira.value())
+
+    # Gaveteiro Guarda-Roupa Avulso
+    if hasattr(form_owner, "cb_gaveteiro_opcao"):
+        params["opcao"] = "A" if form_owner.cb_gaveteiro_opcao.currentIndex() == 0 else "B"
+    if hasattr(form_owner, "sp_gaveteiro_larg_travessa"):
+        params["larg_travessa_mm"] = float(form_owner.sp_gaveteiro_larg_travessa.value())
+
     if hasattr(form_owner, "sp_recuo_porta_topo"):
         params["recuo_porta_topo_mm"] = float(form_owner.sp_recuo_porta_topo.value())
 
@@ -468,6 +475,14 @@ def populate_ui_from_module(form_owner: Any, params: dict[str, Any]) -> None:
         form_owner.sp_larg_travessa_frontal.setValue(int(round(float(params["larg_travessa_frontal_mm"]))))
     if hasattr(form_owner, "sp_larg_travessa_traseira") and "larg_travessa_traseira_mm" in params:
         form_owner.sp_larg_travessa_traseira.setValue(int(round(float(params["larg_travessa_traseira_mm"]))))
+
+    # Gaveteiro Guarda-Roupa Avulso
+    if hasattr(form_owner, "cb_gaveteiro_opcao") and "opcao" in params:
+        idx_op_gav = 0 if str(params["opcao"]).strip().upper() == "A" else 1
+        form_owner.cb_gaveteiro_opcao.setCurrentIndex(idx_op_gav)
+    if hasattr(form_owner, "sp_gaveteiro_larg_travessa") and "larg_travessa_mm" in params:
+        form_owner.sp_gaveteiro_larg_travessa.setValue(int(round(float(params["larg_travessa_mm"]))))
+
     if hasattr(form_owner, "sp_recuo_porta_topo") and "recuo_porta_topo_mm" in params:
         form_owner.sp_recuo_porta_topo.setValue(int(round(float(params["recuo_porta_topo_mm"]))))
 

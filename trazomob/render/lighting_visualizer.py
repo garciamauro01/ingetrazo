@@ -102,7 +102,9 @@ def _build_light_occluder_context(vp, *, require_camera: bool = True):
             fast_kwargs = False
         try:
             entities = getattr(idx, "entities", None) or ()
-            if entities:
+            # Evita iterar iteráveis lazy (ex: ArrayBake) que forçam mesh._materialize()
+            # na thread principal da UI durante o paintGL.
+            if entities and isinstance(entities, (list, tuple)):
                 import numpy as np
                 scene = getattr(vp, "scene", None)
                 cache_key = (

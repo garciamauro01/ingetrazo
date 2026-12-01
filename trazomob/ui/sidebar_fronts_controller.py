@@ -307,6 +307,25 @@ class SidebarFrentesMixin:
         self.lbl_num_caixas = QLabel(tr("Caixas:"))
         self.sec_frentes.form_layout.addRow(self.lbl_num_caixas, self.sp_num_caixas)
 
+        self.chk_ocultar_portas = QCheckBox(tr("Ocultar portas"))
+        self.chk_ocultar_portas.setChecked(False)
+        self.chk_ocultar_portas.setToolTip(
+            tr("Oculta as portas de correr para visualizar o interior do armário.")
+        )
+        self.sec_frentes.form_layout.addRow("", self.chk_ocultar_portas)
+
+        self.cb_tamp_esq = QComboBox()
+        self.cb_tamp_esq.addItem(tr("Fechado"), "fechado")
+        self.cb_tamp_esq.addItem(tr("Régua"), "regua")
+        self.lbl_tamp_esq = QLabel(tr("Tamponamento Esq.:"))
+        self.sec_frentes.form_layout.addRow(self.lbl_tamp_esq, self.cb_tamp_esq)
+
+        self.cb_tamp_dir = QComboBox()
+        self.cb_tamp_dir.addItem(tr("Fechado"), "fechado")
+        self.cb_tamp_dir.addItem(tr("Régua"), "regua")
+        self.lbl_tamp_dir = QLabel(tr("Tamponamento Dir.:"))
+        self.sec_frentes.form_layout.addRow(self.lbl_tamp_dir, self.cb_tamp_dir)
+
         self.cb_modo_caixaria = QComboBox()
         self.cb_modo_caixaria.addItem(tr("Isoladas"), "isoladas")
         self.cb_modo_caixaria.addItem(tr("Caixa Única"), "unica")
@@ -354,6 +373,9 @@ class SidebarFrentesMixin:
         self._armario_maleiro_sidebar_widgets = [
             self.lbl_maleiro_section,
             self.lbl_num_caixas, self.sp_num_caixas,
+            self.chk_ocultar_portas,
+            self.lbl_tamp_esq, self.cb_tamp_esq,
+            self.lbl_tamp_dir, self.cb_tamp_dir,
             self.lbl_modo_caixaria, self.cb_modo_caixaria,
             self.lbl_passo_vao, self.sp_passo_vao,
             self.grp_maleiro_interiores,

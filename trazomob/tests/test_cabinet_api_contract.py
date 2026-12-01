@@ -42,6 +42,7 @@ EXPECTED_MEMBERS = [
     "build_fundo_board",
     "build_gabinete_banheiro",
     "build_gaveteiro",
+    "build_gaveteiro_avulso",
     "build_janela_correr",
     "build_janela_correr_4folhas",
     "build_janela_maximar",

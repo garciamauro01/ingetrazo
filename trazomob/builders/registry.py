@@ -936,6 +936,39 @@ def _build_peca_gaveta_avulsa(cls, params: dict[str, Any], ctx: dict[str, Any]) 
     return pieces, name
 
 
+@register_module_builder("peca_gaveteiro_avulso")
+def _build_peca_gaveteiro_avulso(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
+    L, A, P = ctx["L_mm"], ctx["A_mm"], ctx["P_mm"]
+    opcao = str(params.get("opcao", "B")).strip().upper()
+    larg_travessa = float(params.get("larg_travessa_mm", 60.0))
+    name = (f"Gaveteiro Guarda-Roupa Avulso Opção {opcao} "
+            f"{int(L)}x{int(A)}x{int(P)} trav {int(larg_travessa)}mm")
+    gav = ctx["gaveta_kwargs"]
+    num_gavetas = int(params.get("num_gavetas", 4))
+    pux_tipo = str(params.get("puxador_tipo", "sem_puxador"))
+    esp_travessa = float(params["esp_travessa_mm"]) if "esp_travessa_mm" in params else None
+    pieces = cls.build_gaveteiro_avulso(
+        L, A, P,
+        num_gavetas=num_gavetas,
+        opcao=opcao,
+        larg_travessa_mm=larg_travessa,
+        esp_travessa_mm=esp_travessa,
+        esp_mm=ctx["esp_mm"],
+        rodape_mm=ctx["rodape_mm"],
+        puxador_tipo=pux_tipo,
+        material=ctx["material"],
+        material_frentes=ctx["material_frentes"] or ctx["material"],
+        material_gaveta=gav.get("material_gaveta"),
+        material_fundo=gav.get("material_fundo_gaveta"),
+        esp_gaveta_mm=gav.get("esp_gaveta_mm", 15.0),
+        esp_fundo_gaveta_mm=gav.get("esp_fundo_gaveta_mm", 6.0),
+        folga_corredica_mm=gav.get("folga_corredica_mm", 26.0),
+        offset=ctx["offset"],
+        mat_ctx=ctx.get("mat_ctx"),
+    )
+    return pieces, name
+
+
 @register_module_builder("peca_frente_gaveta")
 def _build_peca_frente_gaveta(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
     L, A, P = ctx["L_mm"], ctx["A_mm"], ctx["P_mm"]
@@ -1142,6 +1175,9 @@ def _build_armario_maleiro_tamponado(cls, params: dict[str, Any], ctx: dict[str,
         modo_caixaria=modo_caixaria,
         esp_mm=ctx["esp_mm"],
         esp_tamponamento_mm=float(params.get("esp_tamponamento_mm", 18.0)),
+        tipo_tamponamento_esq=str(params.get("tipo_tamponamento_esq", "fechado")),
+        tipo_tamponamento_dir=str(params.get("tipo_tamponamento_dir", "fechado")),
+        larg_regua_tamponamento_mm=float(params.get("larg_regua_tamponamento_mm", 100.0)),
         recuo_portas_correr_mm=float(params.get("recuo_portas_correr_mm", 70.0)),
         rodape_mm=ctx["rodape_mm"],
         recuo_rodape_mm=float(params.get("recuo_rodape_mm", 30.0)),
@@ -1149,6 +1185,8 @@ def _build_armario_maleiro_tamponado(cls, params: dict[str, Any], ctx: dict[str,
         num_prateleiras=int(params.get("num_prateleiras", 0)),
         num_gavetas_por_caixa=int(params.get("num_gavetas_por_caixa", 0)),
         cabideiro=bool(params.get("cabideiro", False)),
+        num_portas=(int(params["num_portas"]) if params.get("num_portas") is not None else None),
+        ocultar_portas=bool(params.get("ocultar_portas", False)),
         passo_vao_mm=float(params.get("passo_vao_mm", 650.0)),
         interiores=params.get("interiores"),
         material=ctx["material"],

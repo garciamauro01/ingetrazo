@@ -432,6 +432,42 @@ class SidebarAjustesMixin:
         for w in self._tampo_sidebar_widgets:
             w.setVisible(False)
 
+        # ── Configurações do Gaveteiro Guarda-Roupa Avulso ───────────────────
+        self.lbl_gaveteiro_section = QLabel("<b>🗄️ Configurações do Gaveteiro:</b>")
+        self.sec_ajustes.form_layout.addRow(self.lbl_gaveteiro_section)
+
+        self.lbl_gaveteiro_opcao = QLabel("Opção de Montagem:")
+        self.cb_gaveteiro_opcao = QComboBox()
+        self.cb_gaveteiro_opcao.addItems([
+            "Opção A — engrosso duplo",
+            "Opção B — travessa perpendicular (sem abas laterais)",
+        ])
+        self.cb_gaveteiro_opcao.setToolTip(
+            "A: duas camadas de engrosso paralelas às laterais, tampo alinhado ao engrosso. "
+            "B: travessas giradas 90° nos cantos internos, tampo com 500 mm de largura "
+            "e sem abas nas laterais."
+        )
+        self.sec_ajustes.form_layout.addRow(self.lbl_gaveteiro_opcao, self.cb_gaveteiro_opcao)
+
+        self.lbl_gaveteiro_larg_travessa = QLabel("Largura Travessa Engrosso:")
+        self.sp_gaveteiro_larg_travessa = QSpinBox()
+        self.sp_gaveteiro_larg_travessa.setRange(30, 200)
+        self.sp_gaveteiro_larg_travessa.setValue(60)
+        self.sp_gaveteiro_larg_travessa.setSuffix(" mm")
+        self.sp_gaveteiro_larg_travessa.setToolTip(
+            "Largura uniforme das travessas/engrossos na frente e nas costas (padrão: 60 mm)."
+        )
+        self.sec_ajustes.form_layout.addRow(
+            self.lbl_gaveteiro_larg_travessa, self.sp_gaveteiro_larg_travessa)
+
+        self._gaveteiro_sidebar_widgets = [
+            self.lbl_gaveteiro_section,
+            self.lbl_gaveteiro_opcao, self.cb_gaveteiro_opcao,
+            self.lbl_gaveteiro_larg_travessa, self.sp_gaveteiro_larg_travessa,
+        ]
+        for w in self._gaveteiro_sidebar_widgets:
+            w.setVisible(False)
+
         self.chk_gerar_furacao = QCheckBox("Gerar furações e usinagens")
         self.chk_gerar_furacao.setChecked(True)
         self.chk_gerar_furacao.setToolTip("Gera furações de dobradiças, corrediças e canais para este módulo")
