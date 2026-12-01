@@ -4717,6 +4717,11 @@ class MainWindow(QMainWindow):
 
         count = 0
         from views.extension_api import ExtensionApp
+        try:
+            from trazomob import setup as _setup_trazomob
+            _setup_trazomob(ExtensionApp(self, "trazomob"))
+        except Exception:  # noqa: BLE001 — never break startup
+            log.exception("trazomob setup failed")
         for plug in list(plugins):
             if plug.setup is None:
                 continue
