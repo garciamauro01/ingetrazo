@@ -2124,7 +2124,8 @@ def _load_into_inner(scene, path: Path, progress=None) -> None:
         if raw.get("ifc"):
             group.ifc = dict(raw["ifc"])
         if isinstance(raw.get("link"), dict):
-            group.link = dict(raw["link"])
+            from trazomob.integrations import library_links
+            library_links.set_link(group, dict(raw["link"]))
         if raw.get("billboard"):
             group.billboard = raw["billboard"]   # True | "mesh"
         if isinstance(raw.get("text3d"), dict):
