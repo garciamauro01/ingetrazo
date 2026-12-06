@@ -373,8 +373,15 @@ class CabinetInteract:
             slide_dist = float(p_ext.get("slide_distance", 0.35)) * frac
 
             if isinstance(custom_axis, QVector3D) and custom_axis.lengthSquared() > 1e-6:
-
-                delta = custom_axis.normalized() * slide_dist
+                axis_vec = custom_axis.normalized()
+                axes = getattr(module_group, "axes", None)
+                if axes is not None and len(axes) == 3:
+                    ax, ay, az = axes
+                    axis_vec = (ax * axis_vec.x() + ay * axis_vec.y() + az * axis_vec.z()).normalized()
+                gxform = getattr(module_group, "xform", None)
+                if gxform is not None:
+                    axis_vec = gxform.mapVector(axis_vec).normalized()
+                delta = axis_vec * slide_dist
 
             else:
 

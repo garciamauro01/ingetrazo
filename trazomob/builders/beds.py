@@ -67,6 +67,7 @@ class CamaBuilder:
         num_gavetoes: int = 4,        # 2 ou 4 gavetas laterais
         lado_gavetas: str = "ambos",  # "ambos", "esquerda", "direita"
         has_estrado: bool = True,
+        rebaixo_colchao_mm: float = 50.0,
         material: str = "MDF Carvalho",
         material_frentes: str | None = None,
         mat_ctx: ModuloMaterialContext | None = None,
@@ -99,11 +100,15 @@ class CamaBuilder:
         ))
 
         # 2. Longarinas / Divisória Central de Sustentação do Peso (ao longo de Y)
+        # Fica abaixo do estrado superior para apoiá-lo sem ultrapassar o limite da madeira
         dist_y_int = C - 2 * E
+        alt_estrado = 15.0 if has_estrado else 0.0
+        rebaixo_colchao = max(0.0, float(params.get("beiral_colchao_mm", rebaixo_colchao_mm))) if has_estrado else 0.0
+        alt_longarina = max(40.0, H - alt_estrado - rebaixo_colchao)
         groups.append(_board_spec(mat_ctx,
             "Cama - Longarina Central",
             (ox + (L - E) / 2.0, oy + E, oz),
-            (E, dist_y_int, H),
+            (E, dist_y_int, alt_longarina),
             material, fita_c1=True
         ))
 
@@ -124,7 +129,17 @@ class CamaBuilder:
         qtd_by_side = {s: q for s, q in lados_gav if q > 0}
         qtd_esq = qtd_by_side.get("esq", 0)
         qtd_dir = qtd_by_side.get("dir", 0)
-        prof_gaveta = max(150.0, (L / 2.0) - E - 25.0)
+        from .drawers import CanonicalDrawerBuilder
+
+        prof_max_gaveta_mm = max(150.0, (L / 2.0) - E - 25.0)
+        prof_param = params.get("prof_gaveta_mm", params.get("profundidade_gaveta_mm"))
+        prof_gaveta_m, _ = CanonicalDrawerBuilder.resolve_profundidade_gaveta(
+            prof_max_gaveta_mm / 1000.0,
+            prof_param,
+        )
+        prof_gaveta = min(prof_max_gaveta_mm, prof_gaveta_m * 1000.0)
+        alt_rodape = 50.0
+        alt_trav_sup = min(100.0, max(60.0, H * 0.20))
         gap_end = 4.0
         gap_inter = E + 6.0
 
@@ -140,23 +155,23 @@ class CamaBuilder:
             groups.append(_board_spec(mat_ctx,
                 "Cama - Rodape Lateral Esq",
                 (ox, oy + E, oz),
-                (E, dist_y_int, 20.0),
+                (E, dist_y_int, alt_rodape),
                 material, fita_c1=True
             ))
             groups.append(_board_spec(mat_ctx,
                 "Cama - Travessa Lateral Esq Sup",
-                (ox, oy + E, oz + H - 40.0),
-                (E, dist_y_int, 40.0),
+                (ox, oy + E, oz + H - alt_trav_sup),
+                (E, dist_y_int, alt_trav_sup),
                 material, fita_c1=True
             ))
             comp_esq = (dist_y_int - 2.0 * gap_end - (qtd_esq - 1) * gap_inter) / float(qtd_esq)
-            alt_nicho = max(40.0, H - 60.0)
-            prof_nicho = min(prof_gaveta + E, (L / 2.0) - 20.0)
+            alt_nicho = alt_longarina
+            prof_nicho = (L - E) / 2.0
             for i in range(qtd_esq - 1):
                 y_div = oy + E + gap_end + (i + 1) * comp_esq + i * gap_inter + 3.0
                 groups.append(_board_spec(mat_ctx,
                     f"Cama - Montante Lateral Esq {i+1}",
-                    (ox, y_div, oz + 20.0),
+                    (ox, y_div, oz),
                     (prof_nicho, E, alt_nicho),
                     material, fita_c1=True
                 ))
@@ -172,43 +187,43 @@ class CamaBuilder:
             groups.append(_board_spec(mat_ctx,
                 "Cama - Rodape Lateral Dir",
                 (ox + L - E, oy + E, oz),
-                (E, dist_y_int, 20.0),
+                (E, dist_y_int, alt_rodape),
                 material, fita_c1=True
             ))
             groups.append(_board_spec(mat_ctx,
                 "Cama - Travessa Lateral Dir Sup",
-                (ox + L - E, oy + E, oz + H - 40.0),
-                (E, dist_y_int, 40.0),
+                (ox + L - E, oy + E, oz + H - alt_trav_sup),
+                (E, dist_y_int, alt_trav_sup),
                 material, fita_c1=True
             ))
             comp_dir = (dist_y_int - 2.0 * gap_end - (qtd_dir - 1) * gap_inter) / float(qtd_dir)
-            alt_nicho = max(40.0, H - 60.0)
-            prof_nicho = min(prof_gaveta + E, (L / 2.0) - 20.0)
+            alt_nicho = alt_longarina
+            prof_nicho = (L - E) / 2.0
             for i in range(qtd_dir - 1):
                 y_div = oy + E + gap_end + (i + 1) * comp_dir + i * gap_inter + 3.0
                 groups.append(_board_spec(mat_ctx,
                     f"Cama - Montante Lateral Dir {i+1}",
-                    (ox + L - prof_nicho, y_div, oz + 20.0),
+                    (ox + L - prof_nicho, y_div, oz),
                     (prof_nicho, E, alt_nicho),
                     material, fita_c1=True
                 ))
 
-        # 4. Estrado Superior Ventilado (Chapa de apoio bipartida)
+        # 4. Estrado Superior Ventilado (Chapa de apoio bipartida, encaixe justo sem folga e com rebaixo de colchão)
         if has_estrado:
-            larg_estrado = (L - 2 * E) / 2.0 - 2.0
-            prof_estrado = dist_y_int - 4.0
-            alt_estrado = 15.0
+            larg_estrado = (L - 2 * E) / 2.0
+            prof_estrado = dist_y_int
+            z_estrado = oz + H - alt_estrado - rebaixo_colchao
 
             groups.append(_board_spec(mat_ctx,
                 "Cama - Estrado Superior Esq",
-                (ox + E, oy + E + 2.0, oz + H - alt_estrado),
+                (ox + E, oy + E, z_estrado),
                 (larg_estrado, prof_estrado, alt_estrado),
                 material, fita_c1=True, fita_c2=True, fita_l1=True, fita_l2=True
             ))
 
             groups.append(_board_spec(mat_ctx,
                 "Cama - Estrado Superior Dir",
-                (ox + (L / 2.0) + 1.0, oy + E + 2.0, oz + H - alt_estrado),
+                (ox + (L / 2.0), oy + E, z_estrado),
                 (larg_estrado, prof_estrado, alt_estrado),
                 material, fita_c1=True, fita_c2=True, fita_l1=True, fita_l2=True
             ))
@@ -216,7 +231,7 @@ class CamaBuilder:
         # 5. Gavetões Laterais Embutidos
         if num_gav > 0:
             mat_frentes = material_frentes or material
-            alt_gaveta = max(80.0, H - 64.0)
+            alt_gaveta = max(80.0, H - alt_rodape - alt_trav_sup - 4.0)
             slide_dist_m = float(prof_gaveta / 1000.0)
 
             for side, qtd in lados_gav:
@@ -227,60 +242,52 @@ class CamaBuilder:
                 for i in range(qtd):
                     y_pos = oy + E + gap_end + i * (comp_gaveta + gap_inter)
                     if side == "dir":
-                        x_pos = ox + L - E
+                        x_pos = ox + L
                         eixo = QVector3D(1.0, 0.0, 0.0)
                         x_caixa = ox + L - E - prof_gaveta
                     else:
-                        x_pos = ox
+                        x_pos = ox - E
                         eixo = QVector3D(-1.0, 0.0, 0.0)
                         x_caixa = ox + E
 
+                    from PySide6.QtGui import QMatrix4x4
+                    from .drawers import CanonicalDrawerBuilder
+
                     drawer_id = f"gaveta_{side}_{i+1}"
-                    fg = _board_spec(
-                        mat_ctx,
-                        f"Cama - Frente Gaveta {side_cap} {i+1}",
-                        (x_pos, y_pos, oz + 22.0),
-                        (E, comp_gaveta, alt_gaveta),
-                        mat_frentes,
-                        papel=PapelChapa.FRENTE_GAVETA,
-                        fita_c1=True, fita_c2=True, fita_l1=True, fita_l2=True,
+                    gav_parts = CanonicalDrawerBuilder.build_gaveta_completa(
+                        prefixo=f"Cama - Gaveta {side_cap} {i+1}",
+                        origem=(0.0, 0.0, 0.0),
+                        largura=comp_gaveta / 1000.0,
+                        profundidade=prof_gaveta / 1000.0,
+                        altura=alt_gaveta / 1000.0,
+                        esp_caixa_mm=E,
+                        material_caixa=material,
+                        incluir_frente=True,
+                        material_frente=mat_frentes,
+                        esp_frente_mm=E,
                     )
-                    CamaBuilder._tag_slide_piece(fg, eixo, slide_dist_m, drawer_id)
-                    groups.append(fg)
 
-                    # Caixa interna do gavetão (chapas de 15/6 mm solidárias à frente)
-                    comp_caixa = max(80.0, comp_gaveta - 30.0)
-                    y_caixa = y_pos + 15.0
-                    alt_caixa = max(60.0, alt_gaveta - 40.0)
-                    lat1 = _board_spec(
-                        mat_ctx,
-                        f"Cama - Lat Frontal Gaveta {side_cap} {i+1}",
-                        (x_caixa, y_caixa, oz + 28.0),
-                        (prof_gaveta, E, alt_caixa),
-                        material, fita_c1=True,
-                    )
-                    CamaBuilder._tag_slide_piece(lat1, eixo, slide_dist_m, drawer_id)
-                    groups.append(lat1)
+                    xf = QMatrix4x4()
+                    if side == "dir":
+                        # Frente aponta para +X: rotaciona +90° em Z a partir de -Y
+                        xf.translate(x_pos / 1000.0, y_pos / 1000.0, (oz + alt_rodape + 2.0) / 1000.0)
+                        xf.rotate(90.0, 0.0, 0.0, 1.0)
+                    else:
+                        # Frente aponta para -X: rotaciona -90° em Z a partir de -Y
+                        xf.translate((x_pos + E) / 1000.0, (y_pos + comp_gaveta) / 1000.0, (oz + alt_rodape + 2.0) / 1000.0)
+                        xf.rotate(-90.0, 0.0, 0.0, 1.0)
 
-                    lat2 = _board_spec(
-                        mat_ctx,
-                        f"Cama - Lat Traseira Gaveta {side_cap} {i+1}",
-                        (x_caixa, y_caixa + comp_caixa - E, oz + 28.0),
-                        (prof_gaveta, E, alt_caixa),
-                        material, fita_c1=True,
-                    )
-                    CamaBuilder._tag_slide_piece(lat2, eixo, slide_dist_m, drawer_id)
-                    groups.append(lat2)
-
-                    fundo_g = _board_spec(
-                        mat_ctx,
-                        f"Cama - Fundo Gaveta {side_cap} {i+1}",
-                        (x_caixa, y_caixa + E, oz + 28.0),
-                        (prof_gaveta, max(40.0, comp_caixa - 2.0 * E), 6.0),
-                        material,
-                    )
-                    CamaBuilder._tag_slide_piece(fundo_g, eixo, slide_dist_m, drawer_id)
-                    groups.append(fundo_g)
+                    for part in gav_parts:
+                        if part.name.endswith("- Frente"):
+                            part.name = f"Cama - Frente Gaveta {side_cap} {i+1}"
+                            if mat_ctx is not None and isinstance(getattr(part, "ext", None), dict) and "trazomob" in part.ext:
+                                part.ext["trazomob"]["espessura_fita"] = float(mat_ctx.espessura_fita_frentes)
+                        elif "Fundo" in part.name:
+                            part.name = f"Cama - Fundo Gaveta {side_cap} {i+1}"
+                        cur_xf = getattr(part, "xform", None)
+                        part.xform = xf * cur_xf if cur_xf is not None else QMatrix4x4(xf)
+                        CamaBuilder._tag_slide_piece(part, eixo, slide_dist_m, drawer_id)
+                        groups.append(part)
 
         return groups
 
@@ -1403,6 +1410,367 @@ class CamaBuilder:
                 "ignorar_corte": True,
             }
             groups.append(colchao_grp)
+
+        return groups
+
+    # -------------------------------------------------------------------------
+    # 6. CAMA BOX CABECEIRA BAÚ
+    # -------------------------------------------------------------------------
+    @classmethod
+    def build_cama_box_cabeceira_bau(
+        cls,
+        largura_mm: float = 1400.0,
+        prof_mm: float = 1950.0,
+        altura_mm: float = 1100.0,
+        esp_mm: float = 18.0,
+        prof_cabeceira_mm: float = 200.0,
+        alt_peseira_mm: float = 360.0,
+        alt_lateral_mm: float = 150.0,
+        num_ripas: int = 12,
+        tipo_estrado: str = "ripado",
+        material: str = "MDF Carvalho",
+        material_frentes: str | None = None,
+        mat_ctx: ModuloMaterialContext | None = None,
+        offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        **params: Any,
+    ) -> list[Group]:
+        """Cama com cabeceira caixa/baú dupla, laterais elevadas, peseira, sarrafo central e estrado ripado."""
+        E = float(esp_mm)
+        L = float(largura_mm)
+        P = float(prof_mm)
+        A = float(altura_mm)
+        ox, oy, oz = offset
+
+        if mat_ctx is None:
+            mat_ctx = ModuloMaterialContext(
+                material_caixa=material,
+                material_frentes=material_frentes or material,
+            )
+
+        prof_bau_param = params.get("prof_bau_mm", params.get("profundidade_bau_mm", prof_cabeceira_mm))
+        prof_cab = max(100.0, min(float(prof_bau_param), P * 0.25))
+        alt_pes = max(200.0, min(float(alt_peseira_mm), A - E))
+        h_lat = max(80.0, min(float(alt_lateral_mm), alt_pes - 40.0))
+        z_lat = alt_pes - h_lat - 20.0
+        if z_lat < 40.0:
+            z_lat = 40.0
+            h_lat = max(60.0, alt_pes - z_lat - 10.0)
+
+        groups: list[Group] = []
+
+        # 1. Cabeceira Baú (traseira, Y: P - prof_cab .. P)
+        h_cab_corpo = max(200.0, A - E)
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Cabeceira_Traseira",
+                (ox, oy + P - E, oz),
+                (L, E, h_cab_corpo),
+                material,
+                PapelChapa.PECA_AVULSA,
+                fita_c1=True,
+                fita_c2=True,
+            )
+        )
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Cabeceira_Frontal",
+                (ox + E, oy + P - prof_cab, oz),
+                (L - 2 * E, E, h_cab_corpo),
+                material,
+                PapelChapa.PECA_AVULSA,
+                material_frentes=material_frentes,
+                fita_c1=True,
+                fita_c2=True,
+            )
+        )
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Cabeceira_Lateral_Esq",
+                (ox, oy + P - prof_cab, oz),
+                (E, prof_cab - E, h_cab_corpo),
+                material,
+                PapelChapa.PECA_AVULSA,
+                fita_c1=True,
+                fita_c2=True,
+            )
+        )
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Cabeceira_Lateral_Dir",
+                (ox + L - E, oy + P - prof_cab, oz),
+                (E, prof_cab - E, h_cab_corpo),
+                material,
+                PapelChapa.PECA_AVULSA,
+                fita_c1=True,
+                fita_c2=True,
+            )
+        )
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Cabeceira_Tampo",
+                (ox, oy + P - prof_cab, oz + h_cab_corpo),
+                (L, prof_cab, E),
+                material,
+                PapelChapa.PECA_AVULSA,
+                fita_c1=True,
+                fita_c2=True,
+                fita_l1=True,
+                fita_l2=True,
+            )
+        )
+
+        # 2. Peseira (frontal Y=0) e Laterais (Y: E .. P - prof_cab)
+        comp_leito = max(400.0, P - prof_cab - E)
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Peseira",
+                (ox, oy, oz),
+                (L, E, alt_pes),
+                material,
+                PapelChapa.PECA_AVULSA,
+                material_frentes=material_frentes,
+                fita_c1=True,
+                fita_c2=True,
+                fita_l1=True,
+                fita_l2=True,
+            )
+        )
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Lateral_Esq",
+                (ox, oy + E, oz + z_lat),
+                (E, comp_leito, h_lat),
+                material,
+                PapelChapa.PECA_AVULSA,
+                fita_c1=True,
+                fita_c2=True,
+            )
+        )
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Lateral_Dir",
+                (ox + L - E, oy + E, oz + z_lat),
+                (E, comp_leito, h_lat),
+                material,
+                PapelChapa.PECA_AVULSA,
+                fita_c1=True,
+                fita_c2=True,
+            )
+        )
+
+        # 3. Sarrafo central longitudinal e ripas do estrado
+        z_ripa = z_lat + h_lat - E - 20.0
+        if z_ripa < z_lat + E:
+            z_ripa = z_lat + E
+        larg_sarrafo = 50.0
+        alt_sarrafo = max(25.0, min(40.0, z_ripa - z_lat))
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Sarrafo_Central",
+                (ox + (L - larg_sarrafo) / 2.0, oy + E, oz + z_ripa - alt_sarrafo),
+                (larg_sarrafo, comp_leito, alt_sarrafo),
+                material,
+                PapelChapa.PECA_AVULSA,
+            )
+        )
+
+        larg_int = max(100.0, L - 2 * E)
+        estrado_mode = str(params.get("tipo_estrado", tipo_estrado) or "ripado").strip().lower()
+        if estrado_mode in ("fechado", "chapa", "bipartido"):
+            larg_chapa = larg_int / 2.0
+            for nome_ch, x_ch in (("Estrado_Esq", ox + E), ("Estrado_Dir", ox + E + larg_chapa)):
+                groups.append(
+                    _board_spec(
+                        mat_ctx,
+                        nome_ch,
+                        (x_ch, oy + E, oz + z_ripa),
+                        (larg_chapa, comp_leito, E),
+                        material,
+                        PapelChapa.PECA_AVULSA,
+                    )
+                )
+        else:
+            n_ripas = max(4, int(num_ripas))
+            larg_ripa = 70.0
+            folga_y = 20.0
+            y_ini = oy + E + folga_y
+            y_fim = oy + P - prof_cab - folga_y - larg_ripa
+            passo = (y_fim - y_ini) / max(1, n_ripas - 1)
+            for i in range(n_ripas):
+                yr = y_ini + i * passo
+                groups.append(
+                    _board_spec(
+                        mat_ctx,
+                        f"Ripa_Estrado_{i + 1}",
+                        (ox + E, yr, oz + z_ripa),
+                        (larg_int, larg_ripa, E),
+                        material,
+                        PapelChapa.PECA_AVULSA,
+                    )
+                )
+
+        return groups
+
+    # -------------------------------------------------------------------------
+    # 7. CAMA CABECEIRA PAINEL
+    # -------------------------------------------------------------------------
+    @classmethod
+    def build_cama_cabeceira_painel(
+        cls,
+        largura_mm: float = 1400.0,
+        prof_mm: float = 1950.0,
+        altura_mm: float = 1100.0,
+        esp_mm: float = 18.0,
+        alt_peseira_mm: float = 360.0,
+        alt_lateral_mm: float = 150.0,
+        num_ripas: int = 12,
+        tipo_estrado: str = "ripado",
+        material: str = "MDF Carvalho",
+        material_frentes: str | None = None,
+        mat_ctx: ModuloMaterialContext | None = None,
+        offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        **params: Any,
+    ) -> list[Group]:
+        """Cama com cabeceira painel simples, laterais elevadas, peseira, sarrafo central e estrado ripado."""
+        E = float(esp_mm)
+        L = float(largura_mm)
+        P = float(prof_mm)
+        A = float(altura_mm)
+        ox, oy, oz = offset
+
+        if mat_ctx is None:
+            mat_ctx = ModuloMaterialContext(
+                material_caixa=material,
+                material_frentes=material_frentes or material,
+            )
+
+        alt_pes = max(200.0, min(float(alt_peseira_mm), A - E))
+        h_lat = max(80.0, min(float(alt_lateral_mm), alt_pes - 40.0))
+        z_lat = alt_pes - h_lat - 20.0
+        if z_lat < 40.0:
+            z_lat = 40.0
+            h_lat = max(60.0, alt_pes - z_lat - 10.0)
+
+        groups: list[Group] = []
+
+        # 1. Cabeceira Painel Simples (traseira, Y: P - E .. P)
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Cabeceira_Painel",
+                (ox, oy + P - E, oz),
+                (L, E, A),
+                material,
+                PapelChapa.PECA_AVULSA,
+                fita_c1=True,
+                fita_c2=True,
+                fita_l1=True,
+                fita_l2=True,
+            )
+        )
+
+        # 2. Peseira (frontal Y=0) e Laterais (Y: E .. P - E)
+        comp_leito = max(400.0, P - 2 * E)
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Peseira",
+                (ox, oy, oz),
+                (L, E, alt_pes),
+                material,
+                PapelChapa.PECA_AVULSA,
+                material_frentes=material_frentes,
+                fita_c1=True,
+                fita_c2=True,
+                fita_l1=True,
+                fita_l2=True,
+            )
+        )
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Lateral_Esq",
+                (ox, oy + E, oz + z_lat),
+                (E, comp_leito, h_lat),
+                material,
+                PapelChapa.PECA_AVULSA,
+                fita_c1=True,
+                fita_c2=True,
+            )
+        )
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Lateral_Dir",
+                (ox + L - E, oy + E, oz + z_lat),
+                (E, comp_leito, h_lat),
+                material,
+                PapelChapa.PECA_AVULSA,
+                fita_c1=True,
+                fita_c2=True,
+            )
+        )
+
+        # 3. Sarrafo central longitudinal e ripas do estrado
+        z_ripa = z_lat + h_lat - E - 20.0
+        if z_ripa < z_lat + E:
+            z_ripa = z_lat + E
+        larg_sarrafo = 50.0
+        alt_sarrafo = max(25.0, min(40.0, z_ripa - z_lat))
+        groups.append(
+            _board_spec(
+                mat_ctx,
+                "Sarrafo_Central",
+                (ox + (L - larg_sarrafo) / 2.0, oy + E, oz + z_ripa - alt_sarrafo),
+                (larg_sarrafo, comp_leito, alt_sarrafo),
+                material,
+                PapelChapa.PECA_AVULSA,
+            )
+        )
+
+        larg_int = max(100.0, L - 2 * E)
+        estrado_mode = str(params.get("tipo_estrado", tipo_estrado) or "ripado").strip().lower()
+        if estrado_mode in ("fechado", "chapa", "bipartido"):
+            larg_chapa = larg_int / 2.0
+            for nome_ch, x_ch in (("Estrado_Esq", ox + E), ("Estrado_Dir", ox + E + larg_chapa)):
+                groups.append(
+                    _board_spec(
+                        mat_ctx,
+                        nome_ch,
+                        (x_ch, oy + E, oz + z_ripa),
+                        (larg_chapa, comp_leito, E),
+                        material,
+                        PapelChapa.PECA_AVULSA,
+                    )
+                )
+        else:
+            n_ripas = max(4, int(num_ripas))
+            larg_ripa = 70.0
+            folga_y = 20.0
+            y_ini = oy + E + folga_y
+            y_fim = oy + P - E - folga_y - larg_ripa
+            passo = (y_fim - y_ini) / max(1, n_ripas - 1)
+            for i in range(n_ripas):
+                yr = y_ini + i * passo
+                groups.append(
+                    _board_spec(
+                        mat_ctx,
+                        f"Ripa_Estrado_{i + 1}",
+                        (ox + E, yr, oz + z_ripa),
+                        (larg_int, larg_ripa, E),
+                        material,
+                        PapelChapa.PECA_AVULSA,
+                    )
+                )
 
         return groups
 

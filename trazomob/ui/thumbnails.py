@@ -7,6 +7,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
+    QFont,
     QIcon,
     QPainter,
     QPen,
@@ -1155,6 +1156,76 @@ def get_module_thumbnail(module_id: str) -> QIcon:
         p.setFont(font)
         p.setPen(QColor("#FFFFFF"))
         p.drawText(22, 102, 86, 11, Qt.AlignCenter, "CAMA BOX BAU")
+
+    elif module_id == "cama_box_cabeceira_bau":
+        # ── Cama Box Cabeceira Baú ──
+        accent = QColor("#0284C7")
+        p.setPen(pen_dark)
+        p.setBrush(QBrush(QColor("#E0F2FE")))
+        p.drawRect(24, 24, 82, 46)
+        p.setBrush(QBrush(QColor("#BAE6FD")))
+        p.drawRect(24, 24, 82, 7)
+        p.setBrush(QBrush(QColor("#F0F9FF")))
+        p.drawRect(28, 66, 74, 26)
+        p.setBrush(QBrush(accent))
+        p.setPen(Qt.NoPen)
+        p.drawRoundedRect(16, 100, 98, 14, 3, 3)
+        font = QFont("Segoe UI", 6, QFont.Bold)
+        p.setFont(font)
+        p.setPen(QColor("#FFFFFF"))
+        p.drawText(16, 102, 98, 11, Qt.AlignCenter, "CABECEIRA BAU")
+
+    elif module_id == "cama_cabeceira_painel":
+        # ── Cama Estrado Cabeceira Painel ──
+        accent = QColor("#0369A1")
+        p.setPen(pen_dark)
+        p.setBrush(QBrush(QColor("#E0F2FE")))
+        p.drawRect(24, 24, 82, 46)
+        p.setBrush(QBrush(QColor("#F0F9FF")))
+        p.drawRect(28, 66, 74, 26)
+        p.setBrush(QBrush(accent))
+        p.setPen(Qt.NoPen)
+        p.drawRoundedRect(14, 100, 102, 14, 3, 3)
+        font = QFont("Segoe UI", 6, QFont.Bold)
+        p.setFont(font)
+        p.setPen(QColor("#FFFFFF"))
+        p.drawText(14, 102, 102, 11, Qt.AlignCenter, "CABECEIRA PAINEL")
+
+    elif module_id == "mesa_cabeceira":
+        # ── Mesa de Cabeceira 3 Gavetas ──
+        accent = QColor("#0F766E")
+        p.setPen(pen_dark)
+        p.setBrush(QBrush(QColor("#F0FDFA")))
+        p.drawRect(34, 24, 62, 68)
+        for gy in (28, 48, 68):
+            p.setBrush(QBrush(QColor("#CCFBF1")))
+            p.drawRect(37, gy, 56, 17)
+        p.setBrush(QBrush(accent))
+        p.setPen(Qt.NoPen)
+        p.drawRoundedRect(14, 100, 102, 14, 3, 3)
+        font = QFont("Segoe UI", 6, QFont.Bold)
+        p.setFont(font)
+        p.setPen(QColor("#FFFFFF"))
+        p.drawText(14, 102, 102, 11, Qt.AlignCenter, "MESA CABECEIRA")
+
+    elif module_id == "mesa_cabeceira_nicho":
+        # ── Mesa de Cabeceira com Nicho ──
+        accent = QColor("#0D9488")
+        p.setPen(pen_dark)
+        p.setBrush(QBrush(QColor("#F0FDFA")))
+        p.drawRect(34, 24, 62, 68)
+        p.setBrush(QBrush(QColor("#E2E8F0")))
+        p.drawRect(37, 27, 56, 18)
+        for gy in (49, 69):
+            p.setBrush(QBrush(QColor("#CCFBF1")))
+            p.drawRect(37, gy, 56, 17)
+        p.setBrush(QBrush(accent))
+        p.setPen(Qt.NoPen)
+        p.drawRoundedRect(12, 100, 106, 14, 3, 3)
+        font = QFont("Segoe UI", 6, QFont.Bold)
+        p.setFont(font)
+        p.setPen(QColor("#FFFFFF"))
+        p.drawText(12, 102, 106, 11, Qt.AlignCenter, "CABECEIRA NICHO")
 
     elif module_id == "cama_cabeceira":
         # ── Cama com Cabeceira Estendida e Mesinhas ──

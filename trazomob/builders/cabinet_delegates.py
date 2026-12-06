@@ -214,6 +214,14 @@ class DelegatesMixin:
         return CamaBuilder.build_cama_colmeia(*args, **kwargs)
 
     @classmethod
+    def build_cama_box_cabeceira_bau(cls, *args, **kwargs) -> list[Group]:
+        return CamaBuilder.build_cama_box_cabeceira_bau(*args, **kwargs)
+
+    @classmethod
+    def build_cama_cabeceira_painel(cls, *args, **kwargs) -> list[Group]:
+        return CamaBuilder.build_cama_cabeceira_painel(*args, **kwargs)
+
+    @classmethod
     def build_rodape_fechado(cls, *args, **kwargs) -> list[Group]:
         from ..builders.parts import CustomPartsBuilder
         return CustomPartsBuilder.build_rodape_fechado(*args, **kwargs)

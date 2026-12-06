@@ -402,12 +402,34 @@ def insert_person_2d(window: Any, image: str, height: float = 1.75,
 def insert_user_component(window: Any, entry: dict) -> bool:
     """Insere um componente da biblioteca do próprio usuário, pronto para
     posicionar. ``entry`` é uma ficha de :mod:`core.user_library`."""
-    fn = getattr(window_of(window), "insert_user_component", None)
-    if not callable(fn):
+    win = window_of(window)
+    fn = getattr(win, "insert_user_component", None)
+    if callable(fn):
+        fn(entry)
+        return True
+    viewport = getattr(win, "viewport", None)
+    start_place = getattr(win, "_start_place_shared", None)
+    if viewport is None or not callable(start_place):
         logger.debug("host sem insert_user_component: componente %r ignorado",
                      (entry or {}).get("id"))
         return False
-    fn(entry)
+    from PySide6.QtWidgets import QMessageBox
+    from core.i18n import tr
+    from trazomob.integrations import component_loader, library_links
+
+    def _build():
+        try:
+            loaded = component_loader.load_component(entry, strict=True)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.critical(win, tr("Insert component"), str(exc))
+            return None
+        if loaded is None or loaded.group is None:
+            return None
+        library_links.mark_built_component(loaded.group, entry, library="user")
+        return loaded.group
+
+    viewport.end_group_edit()
+    start_place("user_library:" + str((entry or {}).get("id", "")), _build)
     return True
 
 
@@ -423,13 +445,14 @@ def save_user_component_geometry(window: Any, group=None) -> bool:
 
 def import_user_component(window: Any, path: str | None = None) -> bool:
     """Abre a ficha de importação de um componente e, se confirmada, o
-    posiciona. Um host sem o recurso devolve ``False`` sem quebrar."""
-    fn = getattr(window_of(window), "import_user_component", None)
-    if not callable(fn):
-        logger.debug("host sem import_user_component")
-        return False
-    fn(path)
-    return True
+    posiciona. Um host sem o recurso cai no diálogo da própria biblioteca."""
+    win = window_of(window)
+    fn = getattr(win, "import_user_component", None)
+    if callable(fn):
+        fn(path)
+        return True
+    from trazomob.integrations.user_library_dialog import open_import_dialog
+    return open_import_dialog(win, path=path) is not None
 
 
 def open_user_library(window: Any, brand: str | None = None) -> bool:

@@ -262,7 +262,7 @@ def test_camas_categoria_defaults_e_sem_corredicas_flutuantes():
     assert not is_compatible_category("cama", "cama")
 
     camas = MODULE_CATALOG["Dormitório — Camas"]
-    assert len(camas) == 6
+    assert len(camas) == 8
 
     for item in camas:
         assert get_module_category(item["id"], item.get("default_z", 0.0)) == "cama"
@@ -547,3 +547,161 @@ def test_export_hellomob_file(tmp_path):
     assert len(loaded) == 1
     assert loaded[0]["name"] == mod["name"]
     assert len(loaded[0]["children"]) == len(parts)
+
+
+def test_build_cama_box_cabeceira_bau():
+    pieces = CamaBuilder.build_cama_box_cabeceira_bau(
+        largura_mm=1400.0, prof_mm=1950.0, altura_mm=1100.0, num_ripas=12
+    )
+    names = {p.name for p in pieces}
+    for req in (
+        "Cabeceira_Traseira",
+        "Cabeceira_Frontal",
+        "Cabeceira_Lateral_Esq",
+        "Cabeceira_Lateral_Dir",
+        "Cabeceira_Tampo",
+        "Peseira",
+        "Lateral_Esq",
+        "Lateral_Dir",
+        "Sarrafo_Central",
+        "Ripa_Estrado_1",
+        "Ripa_Estrado_12",
+    ):
+        assert req in names
+    assert len(pieces) == 21
+
+    grp = CabinetBuilder.build_module_group({
+        "tipo": "cama_box_cabeceira_bau",
+        "largura": 900.0,
+        "altura": 1100.0,
+        "profundidade": 1900.0,
+    })
+    assert grp is not None
+    assert len(grp.children) == 21
+
+
+def test_build_cama_cabeceira_painel():
+    pieces = CamaBuilder.build_cama_cabeceira_painel(
+        largura_mm=1400.0, prof_mm=1950.0, altura_mm=1100.0, num_ripas=12
+    )
+    names = {p.name for p in pieces}
+    for req in (
+        "Cabeceira_Painel",
+        "Peseira",
+        "Lateral_Esq",
+        "Lateral_Dir",
+        "Sarrafo_Central",
+        "Ripa_Estrado_1",
+        "Ripa_Estrado_12",
+    ):
+        assert req in names
+    assert len(pieces) == 17
+
+    grp = CabinetBuilder.build_module_group({
+        "tipo": "cama_cabeceira_painel",
+        "largura": 900.0,
+        "altura": 1100.0,
+        "profundidade": 1900.0,
+    })
+    assert grp is not None
+    assert len(grp.children) == 17
+
+
+def test_sidebar_tamanho_cama_e_ripas():
+    from unittest.mock import MagicMock
+    from PySide6.QtWidgets import QApplication
+    from trazomob.ui.sidebar_panel import TrazoMobSidebarPanel
+
+    app = QApplication.instance() or QApplication([])
+    assert app is not None
+    mock_app = MagicMock()
+    mock_app.viewport = MagicMock()
+    panel = TrazoMobSidebarPanel(mock_app)
+    panel._ensure_form_built()
+
+    grp = CabinetBuilder.build_module_group({
+        "tipo": "cama_box_cabeceira_bau",
+        "largura": 1400.0,
+        "altura": 1100.0,
+        "profundidade": 1950.0,
+    })
+    panel.load_module(grp)
+    assert hasattr(panel, "lbl_tamanho_cama")
+    assert hasattr(panel, "cb_tamanho_cama")
+    assert panel.lbl_tamanho_cama.isVisibleTo(panel)
+    assert panel.cb_tamanho_cama.isVisibleTo(panel)
+
+    # Seleciona Queen (1580 x 1980)
+    panel.cb_tamanho_cama.setCurrentIndex(4)
+    assert panel.sp_largura.value() == 1580
+    assert panel.sp_prof.value() == 1980
+
+
+def test_cama_gaveteiros_longarina_abaixo_estrado_e_travessa_robusta():
+    from trazomob.builders.cabinet import CabinetBuilder
+
+    grp = CabinetBuilder.build_module_group({
+        "tipo": "cama_gaveteiros",
+        "largura": 1400.0,
+        "altura": 400.0,
+        "profundidade": 1950.0,
+        "num_gavetoes": 4,
+        "has_estrado": True,
+    })
+    longarina = next(ch for ch in grp.children if ch.name == "Cama - Longarina Central")
+    z_long_max = max(v.position.z() for v in longarina.mesh.vertices)
+    # Estrado tem 15mm no topo (0.400 - 0.015 = 0.385m): longarina não pode passar para cima
+    assert z_long_max <= 0.385 + 1e-4
+
+    trav_esq = next(ch for ch in grp.children if ch.name == "Cama - Travessa Lateral Esq Sup")
+    zs_trav = [v.position.z() for v in trav_esq.mesh.vertices]
+    alt_trav = max(zs_trav) - min(zs_trav)
+    assert alt_trav >= 0.060 - 1e-4
+
+
+def test_cama_gaveteiros_profundidade_gaveta_customizada():
+    from trazomob.builders.beds import CamaBuilder
+
+    parts = CamaBuilder.build_cama_gaveteiros(
+        largura_mm=1400.0,
+        altura_mm=400.0,
+        prof_mm=1950.0,
+        num_gavetoes=4,
+        prof_gaveta_mm=400.0,
+    )
+    fg_dir1 = next(ch for ch in parts if ch.name == "Cama - Frente Gaveta Dir 1")
+    assert fg_dir1.ext["slide_distance"] == pytest.approx(0.40, abs=1e-4)
+
+
+def test_cama_gaveteiros_abertura_apos_rotacao_viewport():
+    from PySide6.QtGui import QVector3D
+    from trazomob.builders.cabinet import CabinetBuilder
+    from trazomob.interaction.interact import CabinetInteract
+
+    grp = CabinetBuilder.build_module_group({
+        "tipo": "cama_gaveteiros",
+        "largura": 1400.0,
+        "altura": 400.0,
+        "profundidade": 1950.0,
+        "num_gavetoes": 4,
+        "lado_gavetas": "ambos",
+        "rot_z": 0.0,
+    })
+    # Simula rotação de +90° em Z na viewport (carry_axes atualiza grp.axes)
+    grp.axes = (
+        QVector3D(0.0, 1.0, 0.0),
+        QVector3D(-1.0, 0.0, 0.0),
+        QVector3D(0.0, 0.0, 1.0),
+    )
+    fg_dir1 = next(ch for ch in grp.children if ch.name == "Cama - Frente Gaveta Dir 1")
+    x0 = sum(v.position.x() for v in fg_dir1.mesh.vertices) / len(fg_dir1.mesh.vertices)
+    y0 = sum(v.position.y() for v in fg_dir1.mesh.vertices) / len(fg_dir1.mesh.vertices)
+
+    assert CabinetInteract.set_piece_open_fraction(fg_dir1, 1.0, module_group=grp)
+    dx = (sum(v.position.x() for v in fg_dir1.mesh.vertices) / len(fg_dir1.mesh.vertices)) - x0
+    dy = (sum(v.position.y() for v in fg_dir1.mesh.vertices) / len(fg_dir1.mesh.vertices)) - y0
+    # Com +90° em Z, +X vira +Y
+    assert abs(dx) < 1e-4
+    assert dy > 0.30
+
+

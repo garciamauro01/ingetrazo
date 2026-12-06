@@ -135,6 +135,34 @@ class SidebarModuleLoaderMixin:
 
             # Checagem semântica para saber se o módulo suporta portas ou gavetas
             is_cama = str(tipo).startswith("cama_") or tipo in ("bicama", "beliche")
+            if hasattr(self, "lbl_tamanho_cama"):
+                self.lbl_tamanho_cama.setVisible(bool(is_cama))
+                self.cb_tamanho_cama.setVisible(bool(is_cama))
+            if hasattr(self, "sp_rebaixo_colchao"):
+                is_cama_gav = tipo == "cama_gaveteiros"
+                self.lbl_rebaixo_colchao.setVisible(is_cama_gav)
+                self.sp_rebaixo_colchao.setVisible(is_cama_gav)
+                if is_cama_gav:
+                    self.sp_rebaixo_colchao.setValue(int(round(float(params.get("rebaixo_colchao_mm", params.get("beiral_colchao_mm", 50.0))))))
+            if hasattr(self, "sp_prof_bau"):
+                is_cama_bau = tipo == "cama_box_cabeceira_bau"
+                self.lbl_prof_bau.setVisible(is_cama_bau)
+                self.sp_prof_bau.setVisible(is_cama_bau)
+                if is_cama_bau:
+                    self.sp_prof_bau.setValue(int(round(float(params.get("prof_bau_mm", params.get("prof_cabeceira_mm", 200.0))))))
+            if hasattr(self, "cb_tipo_estrado"):
+                has_estrado_tipo = tipo in ("cama_box_cabeceira_bau", "cama_cabeceira_painel")
+                self.lbl_tipo_estrado.setVisible(has_estrado_tipo)
+                self.cb_tipo_estrado.setVisible(has_estrado_tipo)
+                if has_estrado_tipo:
+                    te = str(params.get("tipo_estrado", "ripado") or "ripado").strip().lower()
+                    self.cb_tipo_estrado.setCurrentIndex(1 if te in ("fechado", "chapa", "bipartido") else 0)
+            if hasattr(self, "lbl_colunas_gavetas"):
+                is_mc = tipo in ("mesa_cabeceira", "mesa_cabeceira_nicho")
+                self.lbl_colunas_gavetas.setVisible(is_mc)
+                self.sp_colunas_gavetas.setVisible(is_mc)
+                if is_mc:
+                    self.sp_colunas_gavetas.setValue(int(params.get("num_colunas", 1)))
             is_peca_avulsa = str(tipo).startswith("peca_") or tipo in ("rodape_fechado", "rodape_avulso")
             is_gaveteiro = (tipo == "gaveteiro") or (
                 params.get("has_gavetas") is True and not params.get("has_portas", False)
@@ -165,6 +193,13 @@ class SidebarModuleLoaderMixin:
                 self.sp_qtd_elem.setRange(1, 6)
                 self.sp_qtd_elem.setValue(int(params.get("num_gavetoes", params.get("num_gavetas", 4 if tipo == "cama_gaveteiros" else 1))))
                 self.sp_qtd_elem.setEnabled(True)
+            elif tipo in ("cama_box_cabeceira_bau", "cama_cabeceira_painel"):
+                self.lbl_qtd_elem.setVisible(True)
+                self.sp_qtd_elem.setVisible(True)
+                self.lbl_qtd_elem.setText(tr("Ripas Estrado:"))
+                self.sp_qtd_elem.setRange(4, 24)
+                self.sp_qtd_elem.setValue(int(params.get("num_ripas", 12)))
+                self.sp_qtd_elem.setEnabled(True)
             elif is_cama:
                 # Camas baú, cabeceira e beliche não possuem portas nem gavetas
                 self.lbl_qtd_elem.setVisible(False)
@@ -173,7 +208,7 @@ class SidebarModuleLoaderMixin:
                 # Peças avulsas comuns não possuem seletor de portas/gavetas
                 self.lbl_qtd_elem.setVisible(False)
                 self.sp_qtd_elem.setVisible(False)
-            elif is_gaveteiro and tipo in ("gaveteiro", "peca_gaveteiro_avulso"):
+            elif is_gaveteiro and tipo in ("gaveteiro", "peca_gaveteiro_avulso", "mesa_cabeceira", "mesa_cabeceira_nicho"):
                 self.lbl_qtd_elem.setVisible(True)
                 self.sp_qtd_elem.setVisible(True)
                 self.lbl_qtd_elem.setText(tr("Gavetas:"))

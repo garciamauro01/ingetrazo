@@ -1259,6 +1259,154 @@ def _build_cama_cabeceira(cls, params: dict[str, Any], ctx: dict[str, Any]) -> t
     return pieces, name
 
 
+@register_module_builder("cama_box_cabeceira_bau")
+def _build_cama_box_cabeceira_bau(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
+    L, A, P = ctx["L_mm"], ctx["A_mm"], ctx["P_mm"]
+    name = f"Cama Box Cabeceira Baú {int(L)}x{int(P)}x{int(A)}"
+    pieces = cls.build_cama_box_cabeceira_bau(
+        largura_mm=L,
+        prof_mm=P,
+        altura_mm=A,
+        esp_mm=ctx["esp_mm"],
+        prof_cabeceira_mm=params.get("prof_cabeceira", 200.0),
+        alt_peseira_mm=params.get("alt_peseira", 360.0),
+        alt_lateral_mm=params.get("alt_lateral", 150.0),
+        num_ripas=params.get("num_ripas", 12),
+        material=ctx["material"],
+        material_frentes=ctx.get("material_frentes"),
+        mat_ctx=ctx.get("mat_ctx"),
+        offset=ctx["offset"],
+    )
+    return pieces, name
+
+
+@register_module_builder("cama_cabeceira_painel")
+def _build_cama_cabeceira_painel(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
+    L, A, P = ctx["L_mm"], ctx["A_mm"], ctx["P_mm"]
+    name = f"Cama Estrado Cabeceira Painel {int(L)}x{int(P)}x{int(A)}"
+    pieces = cls.build_cama_cabeceira_painel(
+        largura_mm=L,
+        prof_mm=P,
+        altura_mm=A,
+        esp_mm=ctx["esp_mm"],
+        alt_peseira_mm=params.get("alt_peseira", 360.0),
+        alt_lateral_mm=params.get("alt_lateral", 150.0),
+        num_ripas=params.get("num_ripas", 12),
+        material=ctx["material"],
+        material_frentes=ctx.get("material_frentes"),
+        mat_ctx=ctx.get("mat_ctx"),
+        offset=ctx["offset"],
+    )
+    return pieces, name
+
+
+@register_module_builder("mesa_cabeceira")
+def _build_mesa_cabeceira(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
+    return _build_mesa_cabeceira_impl(cls, params, ctx, alt_nicho_mm=0.0)
+
+
+@register_module_builder("mesa_cabeceira_nicho")
+def _build_mesa_cabeceira_nicho(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
+    alt_nicho = float(params.get("alt_nicho", 160.0))
+    return _build_mesa_cabeceira_impl(cls, params, ctx, alt_nicho_mm=alt_nicho)
+
+
+def _build_mesa_cabeceira_impl(
+    cls, params: dict[str, Any], ctx: dict[str, Any], alt_nicho_mm: float = 0.0
+) -> tuple[list[Group], str]:
+    from .chapa_builder import build_chapa_mm
+    from .chapa_spec import ChapaSpec, ModuloMaterialContext, PapelChapa
+
+    L, A, P = ctx["L_mm"], ctx["A_mm"], ctx["P_mm"]
+    E = float(ctx["esp_mm"])
+    num_gavetas = int(params.get("num_gavetas", 3))
+    num_colunas = max(1, min(4, int(params.get("num_colunas", 1))))
+    name = f"Mesa de Cabeceira {num_colunas}x{num_gavetas}G {int(L)}x{int(P)}x{int(A)}"
+    rodape_h = float(ctx.get("rodape_kwargs", {}).get("rodape_mm") or params.get("rodape") or 70.0)
+    rodape_kw = dict(ctx.get("rodape_kwargs", {}))
+    rodape_kw["rodape_mm"] = rodape_h
+    ox, oy, oz = ctx["offset"]
+    ox_mm, oy_mm, oz_mm = ox * 1000.0, oy * 1000.0, oz * 1000.0
+    mat_ctx = ctx.get("mat_ctx") or ModuloMaterialContext(
+        material_caixa=ctx["material"],
+        material_frentes=ctx.get("material_frentes") or ctx["material"],
+    )
+
+    pieces: list[Group] = []
+    larg_col = L / num_colunas
+    alt_gav_area = max(180.0, A - alt_nicho_mm) if alt_nicho_mm > 0 else A
+    for col in range(num_colunas):
+        ox_col = ox + (col * larg_col) / 1000.0
+        col_pieces = cls.build_gaveteiro(
+            largura_mm=larg_col,
+            altura_mm=alt_gav_area,
+            prof_mm=P,
+            esp_mm=E,
+            num_gavetas=num_gavetas,
+            material=ctx["material"],
+            material_frentes=ctx.get("material_frentes"),
+            mat_ctx=mat_ctx,
+            offset=(ox_col, oy, oz),
+            **rodape_kw,
+            **ctx.get("fundo_kwargs", {}),
+            **ctx.get("puxador_kwargs", {}),
+        )
+        col_pieces = [
+            p for p in col_pieces
+            if "Lateral" not in p.name and "Travessa" not in p.name and "Rodape" not in p.name and "Rodapé" not in p.name
+        ]
+        if num_colunas > 1:
+            for p in col_pieces:
+                p.name = f"{p.name}_Col{col + 1}"
+        pieces.extend(col_pieces)
+        if col > 0:
+            div_spec = ChapaSpec.resolve(
+                nome=f"Divisoria_Coluna_{col}",
+                papel=PapelChapa.PECA_AVULSA,
+                ctx=mat_ctx,
+                fita_override=(True, True, True, True),
+            )
+            pieces.append(build_chapa_mm(div_spec, (ox_mm + col * larg_col - E / 2.0, oy_mm, oz_mm + rodape_h + E), (E, P - E, max(100.0, A - rodape_h - 2 * E))))
+    if rodape_h > 0:
+        rodape_spec = ChapaSpec.resolve(
+            nome="Rodape_Frontal",
+            papel=PapelChapa.PECA_AVULSA,
+            ctx=mat_ctx,
+            fita_override=(True, False, False, False),
+        )
+        pieces.append(build_chapa_mm(rodape_spec, (ox_mm + E, oy_mm + 30.0, oz_mm), (L - 2 * E, E, rodape_h)))
+    lat_esq_spec = ChapaSpec.resolve(
+        nome="Lateral_Esq",
+        papel=PapelChapa.PECA_AVULSA,
+        ctx=mat_ctx,
+        fita_override=(True, True, True, True),
+    )
+    lat_dir_spec = ChapaSpec.resolve(
+        nome="Lateral_Dir",
+        papel=PapelChapa.PECA_AVULSA,
+        ctx=mat_ctx,
+        fita_override=(True, True, True, True),
+    )
+    pieces.append(build_chapa_mm(lat_esq_spec, (ox_mm, oy_mm, oz_mm), (E, P, A)))
+    pieces.append(build_chapa_mm(lat_dir_spec, (ox_mm + L - E, oy_mm, oz_mm), (E, P, A)))
+    tampo_spec = ChapaSpec.resolve(
+        nome="Tampo",
+        papel=PapelChapa.PECA_AVULSA,
+        ctx=mat_ctx,
+        fita_override=(True, True, True, True),
+    )
+    pieces.append(build_chapa_mm(tampo_spec, (ox_mm + E, oy_mm, oz_mm + max(200.0, A - E)), (L - 2 * E, P, E)))
+    if alt_nicho_mm > 0:
+        prat_spec = ChapaSpec.resolve(
+            nome="Prateleira_Nicho",
+            papel=PapelChapa.PECA_AVULSA,
+            ctx=mat_ctx,
+            fita_override=(True, False, False, False),
+        )
+        pieces.append(build_chapa_mm(prat_spec, (ox_mm + E, oy_mm, oz_mm + alt_gav_area - E), (L - 2 * E, P - E, E)))
+    return pieces, name
+
+
 @register_module_builder("bicama")
 def _build_bicama(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
     L, A, P = ctx["L_mm"], ctx["A_mm"], ctx["P_mm"]

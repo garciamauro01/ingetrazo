@@ -37,9 +37,9 @@ class CanonicalDrawerBuilder:
             try:
                 p_val = float(prof_gaveta_param_mm)
                 if p_val > 50.0:
-                    prof_m = p_val / 1000.0
+                    prof_m = min(p_val / 1000.0, max(0.15, prof_disponivel_m))
                     # Acha a corrediça comercial mais próxima ou menor
-                    tam_corr = int(min(cls.CORREDICAS_PADRAO_MM, key=lambda c: abs(c - p_val)))
+                    tam_corr = int(min(cls.CORREDICAS_PADRAO_MM, key=lambda c: abs(c - prof_m * 1000.0)))
                     return max(0.15, prof_m), tam_corr
             except (ValueError, TypeError):
                 pass

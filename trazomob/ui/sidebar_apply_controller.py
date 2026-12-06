@@ -73,13 +73,24 @@ class SidebarApplyMixin:
         is_cama = str(tipo).startswith("cama_") or tipo in ("bicama", "beliche")
         is_peca_avulsa = str(tipo).startswith("peca_") or tipo in ("rodape_fechado", "rodape_avulso")
 
-        is_gaveteiro = (tipo in ("gaveteiro", "peca_gaveteiro_avulso"))
+        is_gaveteiro = (tipo in ("gaveteiro", "peca_gaveteiro_avulso", "mesa_cabeceira", "mesa_cabeceira_nicho"))
         if is_gaveteiro:
             new_params["num_gavetas"] = int(self.sp_qtd_elem.value())
+            if tipo in ("mesa_cabeceira", "mesa_cabeceira_nicho") and hasattr(self, "sp_colunas_gavetas"):
+                new_params["num_colunas"] = int(self.sp_colunas_gavetas.value())
         elif tipo in ("cama_gaveteiros", "bicama"):
             qtd_g = int(self.sp_qtd_elem.value())
             new_params["num_gavetoes"] = qtd_g
             new_params["num_gavetas"] = qtd_g
+            if tipo == "cama_gaveteiros" and hasattr(self, "sp_rebaixo_colchao"):
+                new_params["rebaixo_colchao_mm"] = float(self.sp_rebaixo_colchao.value())
+        elif tipo in ("cama_box_cabeceira_bau", "cama_cabeceira_painel"):
+            new_params["num_ripas"] = int(self.sp_qtd_elem.value())
+            if tipo == "cama_box_cabeceira_bau" and hasattr(self, "sp_prof_bau"):
+                new_params["prof_cabeceira_mm"] = float(self.sp_prof_bau.value())
+                new_params["prof_bau_mm"] = float(self.sp_prof_bau.value())
+            if hasattr(self, "cb_tipo_estrado"):
+                new_params["tipo_estrado"] = self.cb_tipo_estrado.currentData() or "ripado"
         elif tipo == "balcao_misto":
             new_params["num_portas"] = int(self.sp_qtd_elem.value())
             new_params["num_gavetas"] = int(old_params.get("num_gavetas", 4))

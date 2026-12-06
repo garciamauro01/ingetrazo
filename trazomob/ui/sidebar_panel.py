@@ -485,6 +485,7 @@ class TrazoMobSidebarPanel(QWidget, SidebarWallMixin, SidebarWallsUIMixin, Sideb
 
         self._build_trocar_tipo_section()
         self._build_medidas_section()
+        self._build_tamanho_cama_row()
         self._build_esquadria_rows()
         self._build_puxadores_section()
         self._build_materiais_section()
@@ -583,5 +584,68 @@ class TrazoMobSidebarPanel(QWidget, SidebarWallMixin, SidebarWallsUIMixin, Sideb
 
         # Atualiza estado inicial
         self._set_editor_enabled(False)
+
+    def _build_tamanho_cama_row(self) -> None:
+        from PySide6.QtWidgets import QComboBox, QLabel
+
+        self._CAMA_TAMANHOS = [
+            ("Personalizado", None),
+            ("Solteiro (880 x 1880)", (880.0, 1880.0)),
+            ("Viúva (1280 x 1880)", (1280.0, 1880.0)),
+            ("Casal (1380 x 1880)", (1380.0, 1880.0)),
+            ("Queen (1580 x 1980)", (1580.0, 1980.0)),
+            ("King (1930 x 2030)", (1930.0, 2030.0)),
+        ]
+        self.lbl_tamanho_cama = QLabel(tr("Tamanho Padrão:"))
+        self.cb_tamanho_cama = QComboBox()
+        for label, _ in self._CAMA_TAMANHOS:
+            self.cb_tamanho_cama.addItem(tr(label))
+        self.cb_tamanho_cama.currentIndexChanged.connect(self._on_tamanho_cama_changed)
+        self.sec_dimensoes.form_layout.addRow(self.lbl_tamanho_cama, self.cb_tamanho_cama)
+        self.lbl_tamanho_cama.setVisible(False)
+        self.cb_tamanho_cama.setVisible(False)
+
+        from PySide6.QtWidgets import QSpinBox
+        self.lbl_colunas_gavetas = QLabel(tr("Colunas:"))
+        self.sp_colunas_gavetas = QSpinBox()
+        self.sp_colunas_gavetas.setRange(1, 4)
+        self.sp_colunas_gavetas.setValue(1)
+        self.sec_dimensoes.form_layout.addRow(self.lbl_colunas_gavetas, self.sp_colunas_gavetas)
+        self.lbl_colunas_gavetas.setVisible(False)
+        self.sp_colunas_gavetas.setVisible(False)
+
+        self.lbl_rebaixo_colchao = QLabel(tr("Rebaixo Colchão (mm):"))
+        self.sp_rebaixo_colchao = QSpinBox()
+        self.sp_rebaixo_colchao.setRange(0, 150)
+        self.sp_rebaixo_colchao.setValue(50)
+        self.sec_dimensoes.form_layout.addRow(self.lbl_rebaixo_colchao, self.sp_rebaixo_colchao)
+        self.lbl_rebaixo_colchao.setVisible(False)
+        self.sp_rebaixo_colchao.setVisible(False)
+
+        self.lbl_prof_bau = QLabel(tr("Prof. Baú (mm):"))
+        self.sp_prof_bau = QSpinBox()
+        self.sp_prof_bau.setRange(100, 600)
+        self.sp_prof_bau.setValue(200)
+        self.sec_dimensoes.form_layout.addRow(self.lbl_prof_bau, self.sp_prof_bau)
+        self.lbl_prof_bau.setVisible(False)
+        self.sp_prof_bau.setVisible(False)
+
+        self.lbl_tipo_estrado = QLabel(tr("Tipo Estrado:"))
+        self.cb_tipo_estrado = QComboBox()
+        self.cb_tipo_estrado.addItem(tr("Ripado"), "ripado")
+        self.cb_tipo_estrado.addItem(tr("Fechado"), "fechado")
+        self.sec_dimensoes.form_layout.addRow(self.lbl_tipo_estrado, self.cb_tipo_estrado)
+        self.lbl_tipo_estrado.setVisible(False)
+        self.cb_tipo_estrado.setVisible(False)
+
+    def _on_tamanho_cama_changed(self, idx: int) -> None:
+        if idx < 0 or idx >= len(self._CAMA_TAMANHOS):
+            return
+        dims = self._CAMA_TAMANHOS[idx][1]
+        if dims is None:
+            return
+        larg, prof = dims
+        self.sp_largura.setValue(larg)
+        self.sp_prof.setValue(prof)
 
 

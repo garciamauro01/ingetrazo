@@ -238,6 +238,27 @@ def build_context_menu(menu, selection, app, sidebar_panel, tool_cls) -> None:
         act_tg = menu.addAction(tr("🚪 Abrir / Fechar Portas e Gavetas"))
         act_tg.triggered.connect(lambda: CabinetInteract.toggle_all(mod, app.viewport.scene, app.viewport))
 
+        from .interaction.explode import is_exploded, toggle_explode
+        explode_label = (
+            tr("🧩 Recolher Peças do Módulo")
+            if is_exploded(mod)
+            else tr("💥 Explodir Vista do Módulo")
+        )
+        act_explode = menu.addAction(explode_label)
+
+        def _toggle_explode_mod(_checked=False, m=mod):
+            vp = getattr(app, "viewport", None)
+            exploded_now = toggle_explode(m, viewport=vp)
+            if vp is not None and hasattr(vp, "flash_status"):
+                msg = (
+                    f"💥 Vista explodida ativada: {m.name}"
+                    if exploded_now
+                    else f"🧩 Peças recolhidas ao lugar: {m.name}"
+                )
+                vp.flash_status(msg)
+
+        act_explode.triggered.connect(_toggle_explode_mod)
+
     # ── 90° Rotation Menu (any selected object) ───────────────────────────────
     vp_ctx = getattr(app, "viewport", None)
     scene_ctx = getattr(vp_ctx, "scene", None) if vp_ctx is not None else None

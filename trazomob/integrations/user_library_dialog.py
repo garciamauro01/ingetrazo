@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QObject, QRunnable, QSize, Qt, QThreadPool, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -56,6 +56,33 @@ UNITS = (("m", "Metros"), ("cm", "Centímetros"), ("mm", "Milímetros"),
 def _model_filter() -> str:
     return tr("3D models ({p})", p=" ".join("*" + s
                                              for s in user_library.MODEL_SUFFIXES))
+
+
+class _MeasureSignals(QObject):
+    finished = Signal(int, object, tuple)
+    failed = Signal(int, str)
+
+
+class _MeasureTask(QRunnable):
+    def __init__(self, seq: int, source: Path, matrix: tuple, name: str,
+                 signals: _MeasureSignals) -> None:
+        super().__init__()
+        self._seq = seq
+        self._source = source
+        self._matrix = matrix
+        self._name = name
+        self._signals = signals
+
+    def run(self) -> None:
+        try:
+            group = component_loader.load_group(
+                self._source, matrix=self._matrix, name=self._name)
+            group = component_loader.fit(group, anchor="base")
+            size = component_loader.size_cm(group)
+        except component_loader.ComponentLoadError as exc:
+            self._signals.failed.emit(self._seq, str(exc))
+            return
+        self._signals.finished.emit(self._seq, group, size)
 
 
 class ComponentDialog(QDialog):
@@ -104,7 +131,13 @@ class ComponentDialog(QDialog):
         self._category = QComboBox()
         self._category.setEditable(True)
         self._category.addItem("")
-        self._category.addItems([tr(c) for c in CATEGORIES])
+        registered = sorted(
+            user_library.facets(user_library.index())["categorias"],
+            key=str.casefold,
+        )
+        self._category.addItems(
+            registered if registered else [tr(c) for c in CATEGORIES]
+        )
         form.addRow(tr("Category:"), self._category)
 
         self._tipo = QLineEdit()
@@ -172,6 +205,7 @@ class ComponentDialog(QDialog):
         self._btn_render_mats.clicked.connect(self._edit_render_materials)
         side.addWidget(self._btn_render_mats)
         self._render_materials: dict[str, str] = {}
+        self._measure_seq = 0
         self._status = QLabel("")
         self._status.setWordWrap(True)
         side.addWidget(self._status)
@@ -274,26 +308,40 @@ class ComponentDialog(QDialog):
         if self._source is None or not self._source.is_file():
             self._status.setText(tr("Choose a model file first."))
             return
-        QApplication.setOverrideCursor(Qt.WaitCursor)
-        try:
-            group = component_loader.load_group(
-                self._source,
-                matrix=self._edited_matrix() or self._matrix(),
-                name=self._name.text().strip() or self._source.stem)
-            group = component_loader.fit(group, anchor="base")
-        except component_loader.ComponentLoadError as exc:
-            self._status.setText(str(exc))
+        self._measure_seq += 1
+        seq = self._measure_seq
+        source = self._source
+        matrix = self._edited_matrix() or self._matrix()
+        name = self._name.text().strip() or source.stem
+        self._status.setText(tr("Loading model…"))
+        self._preview.setText(tr("Loading…"))
+        self.setCursor(Qt.WaitCursor)
+
+        signals = _MeasureSignals(self)
+        signals.finished.connect(self._on_measure_finished)
+        signals.failed.connect(self._on_measure_failed)
+        QThreadPool.globalInstance().start(
+            _MeasureTask(seq, source, matrix, name, signals)
+        )
+
+    def _on_measure_finished(self, seq: int, group: object, size: tuple) -> None:
+        if seq != self._measure_seq:
             return
-        finally:
-            QApplication.restoreOverrideCursor()
+        self.unsetCursor()
         self._group = group
-        size = component_loader.size_cm(group)
         for spin, value in zip((self._width, self._depth, self._height),
                                size):
             spin.setValue(value / 100.0)
         self._preview.setPixmap(
             component_loader.thumbnail_pixmap(group, 180))
         self._status.setText(tr("Measured from the file."))
+
+    def _on_measure_failed(self, seq: int, message: str) -> None:
+        if seq != self._measure_seq:
+            return
+        self.unsetCursor()
+        self._preview.setText("")
+        self._status.setText(message)
 
     def _load_preview(self, entry: dict) -> None:
         QApplication.setOverrideCursor(Qt.WaitCursor)
@@ -730,12 +778,11 @@ class UserLibraryDialog(QDialog):
                 tr("The model file is missing. Use Edit… to relocate it "
                    "or remove the entry."))
             return
-        insert = getattr(self._window, "insert_user_component", None)
-        if not callable(insert):
+        from trazomob.integrations import platform
+        if not platform.insert_user_component(self._window, entry):
             QMessageBox.warning(self, tr("Insert component"),
                                 tr("This build cannot insert user components."))
             return
-        insert(entry)
         self.accept()
 
     def _select(self, ident: str) -> None:

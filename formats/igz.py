@@ -912,8 +912,15 @@ def _save_document(scene, path, *, large, stream=None, thumbnail=None,
         protos: list = []
 
         def _entry(g):
+            from trazomob.integrations import library_links
+            link = library_links.link_of(g)
             xf = getattr(g, "xform", None)
-            if xf is not None:
+            if link is not None:
+                entry = {"vertices": [], "faces": [], "edges": []}
+                if xf is not None:
+                    entry["xform"] = [float(x) for x in xf.data()]
+                    entry["component"] = bool(getattr(g, "component", True))
+            elif xf is not None:
                 idx = proto_index.get(id(g.mesh))
                 if idx is None:
                     idx = proto_index[id(g.mesh)] = len(protos)
@@ -980,6 +987,8 @@ def _save_document(scene, path, *, large, stream=None, thumbnail=None,
                 # The external file a component was loaded from (a model
                 # resize keeps it at its size); older readers ignore it.
                 entry["source"] = str(g.source)
+            if link is not None:
+                entry["link"] = json.loads(json.dumps(link))
             if getattr(g, "exploded", None):
                 # An exploded view and each part's share of it, so the
                 # document reopens able to reassemble (core/explode.py).
@@ -994,7 +1003,7 @@ def _save_document(scene, path, *, large, stream=None, thumbnail=None,
                 # component.  The nested ``texture`` keys also make the
                 # ordinary packer embed their source files in the .igz.
                 entry["images"] = [image.to_dict() for image in images]
-            kids = getattr(g, "children", None)
+            kids = None if link is not None else getattr(g, "children", None)
             if kids:
                 entry["children"] = [_entry(c) for c in kids]
             return entry
@@ -2112,6 +2121,11 @@ def _load_into_inner(scene, path: Path, progress=None) -> None:
         else:
             group = Group(name=name)
             _load_mesh(group.mesh, raw, geom)
+            if raw.get("xform") is not None:
+                from PySide6.QtGui import QMatrix4x4
+                vals = [float(x) for x in raw["xform"]]
+                rm = [vals[col * 4 + row] for row in range(4) for col in range(4)]
+                group.xform = QMatrix4x4(*rm)
         if isinstance(raw.get("axes"), list) and len(raw["axes"]) == 16:
             from PySide6.QtGui import QMatrix4x4
             vals = [float(x) for x in raw["axes"]]
