@@ -7,6 +7,11 @@ import re
 import unicodedata
 
 from ..assets.catalog import get_esquadrias_catalogo
+from .wardrobe_templates import (
+    WARDROBE_COMPOSITION_CATEGORY,
+    composition_templates,
+    is_wardrobe_module,
+)
 
 MODULE_CATALOG = {
     "Cozinha — Inferiores": [
@@ -777,11 +782,15 @@ MODULE_CATALOG = {
             "default_z": 0.0,
         },
     ],
+    WARDROBE_COMPOSITION_CATEGORY: composition_templates(),
 }
 
 
 #: Virtual category where user-saved modules appear.
 USER_MODULE_CATEGORY = "⭐ Meus Módulos"
+
+#: Virtual category filtering only the user's saved wardrobes ("Meus Armários").
+USER_WARDROBE_CATEGORY = "⭐ Meus Armários"
 
 
 def modulos_usuario() -> list[dict]:
@@ -789,6 +798,11 @@ def modulos_usuario() -> list[dict]:
     from .preferences import TrazoMobPreferencesManager
 
     return TrazoMobPreferencesManager.get_instance().get_user_modules()
+
+
+def modulos_usuario_armarios() -> list[dict]:
+    """User-saved modules that are wardrobes (for the "Meus Armários" view)."""
+    return [dict(item) for item in modulos_usuario() if is_wardrobe_module(item)]
 
 
 def iter_modulos_todos():
@@ -871,6 +885,28 @@ def build_user_module(
                   "puxador_pos", "tipo_fundo", "espessura", "espessura_frentes"):
         if chave in params and params[chave] is not None:
             novo[chave] = params[chave]
+
+    # Wardrobe-specific configuration must survive "Meus Armários" so a saved
+    # composition keeps its bays, interiors and maleiro settings.
+    for chave in (
+        "num_caixas",
+        "modo_caixaria",
+        "passo_vao_mm",
+        "alt_maleiro_mm",
+        "esp_tamponamento_mm",
+        "recuo_portas_correr_mm",
+        "larg_regua_tamponamento_mm",
+        "tipo_tamponamento_esq",
+        "tipo_tamponamento_dir",
+        "num_gavetas_por_caixa",
+        "cabideiro",
+    ):
+        if chave in params and params[chave] is not None:
+            novo[chave] = params[chave]
+    for chave in ("interiores", "zonas"):
+        valor = params.get(chave)
+        if isinstance(valor, list):
+            novo[chave] = [dict(cfg) for cfg in valor if isinstance(cfg, dict)]
 
     novo["nome"] = (nome or "").strip() or nome_base
     novo["desc"] = f"Módulo pessoal salvo por você (base: {nome_base})."

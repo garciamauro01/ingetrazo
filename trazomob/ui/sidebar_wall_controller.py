@@ -178,7 +178,8 @@ class SidebarWallMixin:
             if hasattr(self, "btn_fechar_vao"):
                 self.btn_fechar_vao.setVisible(True)
             for nome in ("lbl_auto_preencher", "cb_auto_composicao",
-                         "btn_auto_inferiores", "btn_auto_aereos"):
+                         "btn_auto_inferiores", "btn_auto_aereos",
+                         "btn_auto_armarios"):
                 w = getattr(self, nome, None)
                 if w is not None:
                     w.setVisible(True)

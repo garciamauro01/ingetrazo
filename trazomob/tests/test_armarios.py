@@ -93,8 +93,10 @@ def test_armario_maleiro_tamponado_num_caixas_e_modo_de_caixaria():
     assert len([n for n in nomes if "Divisória Maleiro Vão" in n]) == 3
 
 
-def test_armario_maleiro_tamponado_limita_num_caixas_a_2_e_4():
-    for solicitado, esperado in ((1, 2), (9, 4)):
+def test_armario_maleiro_tamponado_respeita_minimo_e_aceita_muitas_caixas():
+    # Fase 0.5: no upper 4-box cap anymore (wide wardrobes need more boxes to
+    # keep every back panel inside the MDF sheet), but the minimum stays 2.
+    for solicitado, esperado in ((1, 2), (9, 9)):
         mod = _modulo("armario_maleiro_tamponado", num_caixas=solicitado)
         bases = [c for c in mod.children if c.name.endswith(" - Base Inferior")]
         assert len(bases) == esperado

@@ -243,10 +243,14 @@ def build_default_module_params(mod_data: dict[str, Any]) -> dict[str, Any]:
     # nao tem o prefixo exigido pelo builder.  O id de origem e preservado em
     # ``base_id``/``origem_id`` por build_user_module e deve ser o tipo efetivo.
     _origem = str(mod_data.get("base_id") or mod_data.get("origem_id") or "")
+    # Composition templates reuse an existing module: ``template_of`` points to
+    # the real builder type while ``id`` only identifies the template card.
+    _template_of = str(mod_data.get("template_of") or "")
     tipo = (_origem
             if (_origem.startswith(("porta_", "janela_"))
                 or mod_data.get("kind") == "esquadria")
-            else str(mod_data.get("id") or mod_data.get("tipo") or "balcao"))
+            else (_template_of
+                  or str(mod_data.get("id") or mod_data.get("tipo") or "balcao")))
     cat = get_module_category(tipo, default_z=float(mod_data.get("default_z", 0.0)))
 
     # Esquadrias e peças avulsas preservam sempre suas medidas originais do catálogo
@@ -259,9 +263,12 @@ def build_default_module_params(mod_data: dict[str, Any]) -> dict[str, Any]:
             and "porta_tempero" not in tipo.lower()
         )
     )
+    # Templates must keep their exact catalog dimensions (they are the whole
+    # point of the composition), not the user's saved defaults for the type.
+    is_template = bool(_template_of)
 
     # 1. Dimensões: catálogo base -> preferências do usuário para o tipo ou categoria
-    if is_peca_ou_esquadria:
+    if is_peca_ou_esquadria or is_template:
         L_mm = float(mod_data.get("largura", 800.0))
         A_mm = float(mod_data.get("altura", 720.0))
         P_mm = float(mod_data.get("profundidade", 550.0))

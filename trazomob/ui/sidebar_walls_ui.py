@@ -114,8 +114,8 @@ class SidebarWallsUIMixin:
             "QFrame#card_paredes QLabel { font-size: 11px; color: palette(text); border: none; padding: 0px; }"
         )
         l_paredes = QVBoxLayout(self.card_paredes)
-        l_paredes.setContentsMargins(6, 5, 6, 5)
-        l_paredes.setSpacing(4)
+        l_paredes.setContentsMargins(6, 3, 6, 3)
+        l_paredes.setSpacing(3)
 
         # ── Bloco 1: Segmento, Medidas & Referência (Grid Compacto) ────────────
         grid_params = QGridLayout()
@@ -393,7 +393,17 @@ class SidebarWallsUIMixin:
             visible=False,
         )
         self.btn_auto_aereos.clicked.connect(self._on_auto_preencher_aereos)
-        l_paredes.addLayout(_pair_row(self.btn_auto_inferiores, self.btn_auto_aereos))
+
+        self.btn_auto_armarios = _compact_wall_btn(
+            tr("🚪 Armário"),
+            tr("Gera um armário contínuo com portas de correr, maleiro e vãos internos para fechar o comprimento informado."),
+            accent="#7C3AED",
+            visible=False,
+        )
+        self.btn_auto_armarios.clicked.connect(self._on_auto_preencher_armarios)
+        l_paredes.addLayout(_pair_row(
+            self.btn_auto_inferiores, self.btn_auto_aereos))
+        l_paredes.addLayout(_pair_row(self.btn_auto_armarios))
 
         # ── Bloco 5: Ocultar, Seccionar, Trava & Reexibir ───────────────────────
         self.btn_hide_selected_wall = _compact_wall_btn(

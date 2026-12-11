@@ -136,13 +136,14 @@ class SidebarModuleLoaderMixin:
             # Checagem semântica para saber se o módulo suporta portas ou gavetas
             is_cama = str(tipo).startswith("cama_") or tipo in ("bicama", "beliche")
             if hasattr(self, "lbl_tamanho_cama"):
-                self.lbl_tamanho_cama.setVisible(bool(is_cama))
-                self.cb_tamanho_cama.setVisible(bool(is_cama))
+                show_tamanho_cama = bool(is_cama) and tipo != "bicama"
+                self.lbl_tamanho_cama.setVisible(show_tamanho_cama)
+                self.cb_tamanho_cama.setVisible(show_tamanho_cama)
             if hasattr(self, "sp_rebaixo_colchao"):
-                is_cama_gav = tipo == "cama_gaveteiros"
-                self.lbl_rebaixo_colchao.setVisible(is_cama_gav)
-                self.sp_rebaixo_colchao.setVisible(is_cama_gav)
-                if is_cama_gav:
+                has_rebaixo = tipo in ("cama_gaveteiros", "bicama")
+                self.lbl_rebaixo_colchao.setVisible(has_rebaixo)
+                self.sp_rebaixo_colchao.setVisible(has_rebaixo)
+                if has_rebaixo:
                     self.sp_rebaixo_colchao.setValue(int(round(float(params.get("rebaixo_colchao_mm", params.get("beiral_colchao_mm", 50.0))))))
             if hasattr(self, "sp_prof_bau"):
                 is_cama_bau = tipo == "cama_box_cabeceira_bau"

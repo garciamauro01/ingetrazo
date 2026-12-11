@@ -18,6 +18,9 @@ _THUMBNAIL_CACHE: dict[str, QIcon] = {}
 
 def get_module_thumbnail(module_id: str) -> QIcon:
     """Gera uma miniatura isométrica vetorial de alta definição para o módulo."""
+    # Composition templates inherit the thumbnail of the module they configure.
+    if str(module_id).startswith("composicao_"):
+        module_id = "armario_maleiro_tamponado"
     if module_id in _THUMBNAIL_CACHE:
         return _THUMBNAIL_CACHE[module_id]
 

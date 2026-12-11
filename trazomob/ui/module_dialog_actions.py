@@ -38,8 +38,10 @@ class ModuleDialogActionsMixin:
         if self._editing_module is not None and scene_groups is not None and self._editing_module not in scene_groups:
             self._editing_module = None
 
-        tipo = mod_data.get("id", "balcao")
-        params = extract_ui_module_params(self, base_params={"tipo": tipo})
+        # Composition templates point to a real builder type via ``template_of``.
+        tipo = mod_data.get("template_of") or mod_data.get("id", "balcao")
+        params = extract_ui_module_params(
+            self, base_params={**mod_data, "tipo": tipo})
 
         # Ferragens editadas na seção de ferragens (dobradiças, corrediças,
         # trilhos, puxadores etc.). Se o usuário não editou, o construtor infere

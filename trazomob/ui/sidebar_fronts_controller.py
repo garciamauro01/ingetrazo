@@ -299,10 +299,10 @@ class SidebarFrentesMixin:
         self.sec_frentes.form_layout.addRow(self.lbl_maleiro_section)
 
         self.sp_num_caixas = QSpinBox()
-        self.sp_num_caixas.setRange(2, 4)
+        self.sp_num_caixas.setRange(2, 16)
         self.sp_num_caixas.setValue(2)
         self.sp_num_caixas.setToolTip(
-            tr("Quantidade de caixas superiores do armário maleiro (2 a 4).")
+            tr("Quantidade de caixas do armário maleiro (2 a 16).")
         )
         self.lbl_num_caixas = QLabel(tr("Caixas:"))
         self.sec_frentes.form_layout.addRow(self.lbl_num_caixas, self.sp_num_caixas)
@@ -358,6 +358,12 @@ class SidebarFrentesMixin:
         lay_botoes.setContentsMargins(0, 0, 0, 0)
         self.btn_maleiro_aplicar_todos = QPushButton(tr("Aplicar a todos"))
         self.btn_maleiro_limpar_todos = QPushButton(tr("Limpar todos"))
+        self.btn_maleiro_aplicar_todos.setToolTip(
+            tr("Replica o conteúdo do primeiro vão em todos os vãos (Ctrl+Alt+A).")
+        )
+        self.btn_maleiro_limpar_todos.setToolTip(
+            tr("Esvazia todos os vãos de uma vez (Ctrl+Alt+L).")
+        )
         self.btn_maleiro_aplicar_todos.clicked.connect(self._on_maleiro_aplicar_todos)
         self.btn_maleiro_limpar_todos.clicked.connect(self._on_maleiro_limpar_todos)
         lay_botoes.addWidget(self.btn_maleiro_aplicar_todos)

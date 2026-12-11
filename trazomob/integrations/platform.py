@@ -435,11 +435,59 @@ def insert_user_component(window: Any, entry: dict) -> bool:
 
 def save_user_component_geometry(window: Any, group=None) -> bool:
     """Salva a geometria editada de um componente da biblioteca do usuário."""
-    fn = getattr(window_of(window), "save_user_component_geometry", None)
-    if not callable(fn):
-        logger.debug("host sem save_user_component_geometry")
+    win = window_of(window)
+    fn = getattr(win, "save_user_component_geometry", None)
+    if callable(fn):
+        fn(group)
+        return True
+
+    from PySide6.QtWidgets import QMessageBox
+    from core.group import Group
+    from core.i18n import tr
+    from trazomob.integrations import user_library
+
+    vp = getattr(win, "viewport", None)
+    if group is None and vp is not None:
+        scene = getattr(vp, "scene", None)
+        sel = list(getattr(scene, "selection", ()) or ()) if scene is not None else []
+        for obj in sel:
+            if isinstance(obj, Group):
+                group = obj
+                break
+        if group is None:
+            ag = getattr(vp, "active_group", None)
+            if isinstance(ag, Group):
+                group = ag
+
+    if group is None:
+        QMessageBox.information(
+            win,
+            tr("Save geometry"),
+            tr("Selecione um componente da biblioteca na cena para salvar sua geometria."),
+        )
         return False
-    fn(group)
+
+    ext = getattr(group, "ext", None)
+    ident = ext.get("user_library_id") if isinstance(ext, dict) else None
+    if not ident and isinstance(getattr(group, "source", None), dict):
+        ident = group.source.get("user_library_id")
+    if not ident or user_library.get(str(ident)) is None:
+        QMessageBox.information(
+            win,
+            tr("Save geometry"),
+            tr("O objeto selecionado não está vinculado a um componente da biblioteca do usuário."),
+        )
+        return False
+
+    try:
+        user_library.save_geometry(
+            str(ident),
+            group,
+            render_materials=getattr(vp, "materials", None),
+        )
+    except Exception as exc:
+        QMessageBox.warning(win, tr("Save geometry"), str(exc))
+        return False
     return True
 
 

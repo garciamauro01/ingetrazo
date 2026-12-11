@@ -82,7 +82,7 @@ class SidebarApplyMixin:
             qtd_g = int(self.sp_qtd_elem.value())
             new_params["num_gavetoes"] = qtd_g
             new_params["num_gavetas"] = qtd_g
-            if tipo == "cama_gaveteiros" and hasattr(self, "sp_rebaixo_colchao"):
+            if hasattr(self, "sp_rebaixo_colchao"):
                 new_params["rebaixo_colchao_mm"] = float(self.sp_rebaixo_colchao.value())
         elif tipo in ("cama_box_cabeceira_bau", "cama_cabeceira_painel"):
             new_params["num_ripas"] = int(self.sp_qtd_elem.value())

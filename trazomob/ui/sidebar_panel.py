@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QComboBox,
     QDockWidget,
@@ -581,9 +582,28 @@ class TrazoMobSidebarPanel(QWidget, SidebarWallMixin, SidebarWallsUIMixin, Sideb
 
         main_layout.addWidget(self.actions_bar)
 
-
         # Atualiza estado inicial
         self._set_editor_enabled(False)
+
+        self._install_sidebar_shortcuts()
+
+    def _install_sidebar_shortcuts(self) -> None:
+        """Keyboard shortcuts for the most repeated wardrobe/sidebar actions."""
+        if getattr(self, "_sidebar_shortcuts", None):
+            return
+        bindings = (
+            ("Ctrl+Alt+A", self._on_maleiro_aplicar_todos),
+            ("Ctrl+Alt+L", self._on_maleiro_limpar_todos),
+            ("Ctrl+Alt+I", self._on_auto_preencher_inferiores),
+            ("Ctrl+Alt+E", self._on_auto_preencher_aereos),
+            ("Ctrl+Alt+R", self._on_auto_preencher_armarios),
+        )
+        self._sidebar_shortcuts: list[QShortcut] = []
+        for sequence, handler in bindings:
+            shortcut = QShortcut(QKeySequence(sequence), self)
+            shortcut.setContext(Qt.WindowShortcut)
+            shortcut.activated.connect(handler)
+            self._sidebar_shortcuts.append(shortcut)
 
     def _build_tamanho_cama_row(self) -> None:
         from PySide6.QtWidgets import QComboBox, QLabel

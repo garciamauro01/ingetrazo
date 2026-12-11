@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from core.group import Group
@@ -9,6 +10,7 @@ from ..builders.chapa_builder import build_chapa
 from ..builders.chapa_spec import ChapaSpec, ModuloMaterialContext, PapelChapa
 from ..builders.fronts import FrentesKitBuilder
 from ..builders.mesh_utils import create_board_group
+from ..domain.wardrobe_templates import MAX_BOARD_LENGTH_MM
 
 from .internal_parts import (
     PASSO_VAO_PADRAO_MM,
@@ -392,7 +394,7 @@ class WardrobesSlidingMixin:
 
         groups: list[Group] = []
 
-        n_caixas = max(2, min(4, int(num_caixas)))
+        n_caixas = max(2, int(num_caixas))
         is_isoladas = (str(modo_caixaria).lower() != "unica")
 
         # Ordem dos vãos internos: a mesma usada pela sidebar para editar o conteúdo.
@@ -434,56 +436,67 @@ class WardrobesSlidingMixin:
         larg_util_total = max(0.1, L - 2 * E_tamp)
         x_base_util = ox + E_tamp
 
+        # Continuous rails (toe kick and finishing stretchers) must never be
+        # longer than a sheet, so they are built in equal segments.
+        max_seg_m = min(larg_util_total, MAX_BOARD_LENGTH_MM / 1000.0)
+        n_seg = max(1, math.ceil(larg_util_total / max_seg_m - 1e-9))
+        seg_m = larg_util_total / n_seg
+
         # 2. Base de Rodapé Fechado Estruturado
         # Apoia-se no chão entre os tamponamentos, com altura R e profundidade total P.
         # Possui frente recuada, laterais em pé, travessa de fundo em pé,
         # réguas deitadas no topo e intermediárias abaixo das deitadas.
         if R > 0.02:
-            sub_rodape = CustomPartsBuilder.build_rodape_fechado(
-                largura_mm=larg_util_total * 1000.0,
-                altura_mm=R * 1000.0,
-                prof_mm=P * 1000.0,
-                esp_mm=esp_mm,
-                larg_travessa_topo_mm=70.0,
-                recuo_frontal_mm=recuo_rodape_mm,
-                material=material,
-                offset=(x_base_util, oy, oz)
-            )
-            groups.extend(sub_rodape)
+            for s in range(n_seg):
+                sub_rodape = CustomPartsBuilder.build_rodape_fechado(
+                    largura_mm=seg_m * 1000.0,
+                    altura_mm=R * 1000.0,
+                    prof_mm=P * 1000.0,
+                    esp_mm=esp_mm,
+                    larg_travessa_topo_mm=70.0,
+                    recuo_frontal_mm=recuo_rodape_mm,
+                    material=material,
+                    offset=(x_base_util + s * seg_m, oy, oz)
+                )
+                groups.extend(sub_rodape)
 
         # 3. Travessas Deitadas de Acabamento e Fechamento (plano XY, espessura em Z)
         # Largura padrão da régua/travessa: 70 mm
         larg_trav_acab = min(0.070, P * 0.3)
+        parte = (lambda s: f" (Parte {s + 1}/{n_seg})") if n_seg > 1 else (lambda s: "")
 
         # 3.1. Duas travessas deitadas entre o rodapé e as caixas (Z = oz + R):
         # - Travessa Deitada Inferior Frontal: na face frontal (oy até oy + larg_trav_acab)
-        groups.append(_chapa(
-            "Armário - Travessa Deitada Inferior Frontal",
-            (x_base_util, oy, oz + R),
-            (larg_util_total, larg_trav_acab, E),
-            material, fita_c1=True, fita_c2=False, fita_l1=False, fita_l2=False,
-            color=cor
-        ))
+        for s in range(n_seg):
+            groups.append(_chapa(
+                "Armário - Travessa Deitada Inferior Frontal" + parte(s),
+                (x_base_util + s * seg_m, oy, oz + R),
+                (seg_m, larg_trav_acab, E),
+                material, fita_c1=True, fita_c2=False, fita_l1=False, fita_l2=False,
+                color=cor
+            ))
         # - Travessa Deitada Inferior Traseira: encostada na traseira (oy + P - larg_trav_acab até oy + P)
-        groups.append(_chapa(
-            "Armário - Travessa Deitada Inferior Traseira",
-            (x_base_util, oy + P - larg_trav_acab, oz + R),
-            (larg_util_total, larg_trav_acab, E),
-            material, fita_c1=False, fita_c2=False, fita_l1=False, fita_l2=False,
-            color=cor
-        ))
+        for s in range(n_seg):
+            groups.append(_chapa(
+                "Armário - Travessa Deitada Inferior Traseira" + parte(s),
+                (x_base_util + s * seg_m, oy + P - larg_trav_acab, oz + R),
+                (seg_m, larg_trav_acab, E),
+                material, fita_c1=False, fita_c2=False, fita_l1=False, fita_l2=False,
+                color=cor
+            ))
 
         # 3.2. Travessa deitada superior de acabamento (plano XY, espessura em Z):
         # Fica acima da caixaria com largura de pelo menos 100 mm (oy até oy + 100 mm),
         # posicionada no topo total (Z = oz + A - E), cobrindo o topo frontal entre tamponamentos.
         larg_trav_sup = max(0.100, larg_trav_acab)
-        groups.append(_chapa(
-            "Armário - Travessa Deitada Superior Frontal",
-            (x_base_util, oy, oz + A - E),
-            (larg_util_total, larg_trav_sup, E),
-            material, fita_c1=True, fita_c2=False, fita_l1=False, fita_l2=False,
-            color=cor
-        ))
+        for s in range(n_seg):
+            groups.append(_chapa(
+                "Armário - Travessa Deitada Superior Frontal" + parte(s),
+                (x_base_util + s * seg_m, oy, oz + A - E),
+                (seg_m, larg_trav_sup, E),
+                material, fita_c1=True, fita_c2=False, fita_l1=False, fita_l2=False,
+                color=cor
+            ))
 
         # 4. Caixarias Superiores
         # As caixas se apoiam sobre as travessas inferiores deitadas (Z = oz + R + E)

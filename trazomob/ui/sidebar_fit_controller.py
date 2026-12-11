@@ -543,6 +543,9 @@ class SidebarFitMixin:
     def _on_auto_preencher_aereos(self) -> None:
         self._auto_preencher_parede("aereo")
 
+    def _on_auto_preencher_armarios(self) -> None:
+        self._auto_preencher_parede("armario")
+
     def _auto_preencher_parede(self, categoria: str) -> None:
         """Cria e distribui módulos contíguos para fechar o vão da parede."""
         viewport = self._get_viewport()
@@ -619,6 +622,7 @@ class SidebarFitMixin:
             return {"id": tipo}
 
         grupos = []
+        alturas_armario: list[float] = []
         cursor_u = start_u
         for modulo in modulos:
             params = build_default_module_params(dict(_catalogo(modulo.tipo)))
@@ -630,6 +634,14 @@ class SidebarFitMixin:
                 params["num_divisoes"] = int(modulo.num_divisoes)
             if modulo.num_gavetas > 0:
                 params["num_gavetas"] = int(modulo.num_gavetas)
+            if categoria == "armario":
+                params["num_caixas"] = int(modulo.num_caixas or 2)
+                params["modo_caixaria"] = str(
+                    modulo.modo_caixaria or "unica")
+                params["num_portas"] = int(modulo.num_portas or 2)
+                alturas_armario.append(float(params.get("altura", 0.0) or 0.0))
+                if modulo.interiores:
+                    params["interiores"] = [dict(cfg) for cfg in modulo.interiores]
 
             z_base = float(params.get("default_z", 0.0)) + wall_base_z
             slot_cat = ""
@@ -641,7 +653,6 @@ class SidebarFitMixin:
                 # individual de módulos.
                 z_base = float(active_slot.get(
                     "z_base", params.get("default_z", 0.0)))
-
             grupo = CabinetBuilder.build_module_group(
                 params, offset=(0.0, 0.0, 0.0))
             place_group_on_wall(
@@ -672,8 +683,27 @@ class SidebarFitMixin:
         aviso = ""
         if vao_mm > face_span_m * 1000.0 + 1.0:
             aviso = " — vão maior que a face selecionada"
-        msg = (f"✅ {len(grupos)} módulo(s) {'aéreo(s)' if categoria == 'aereo' else 'inferior(es)'} "
-               f"preenchendo {int(round(vao_mm))} mm{aviso}.")
+        rotulo = {"aereo": "aéreo(s)", "armario": "armário(s)"}.get(
+            categoria, "inferior(es)")
+        if categoria == "armario":
+            from ..domain.wardrobe_templates import MAX_BOARD_LENGTH_MM
+
+            total_caixas = sum(int(m.num_caixas or 0) for m in modulos)
+            altura_max = max(alturas_armario, default=0.0)
+            if altura_max > MAX_BOARD_LENGTH_MM:
+                aviso += tr(
+                    " · ⚠️ altura de {altura} mm acima do limite da chapa "
+                    "({limite} mm)",
+                    altura=round(altura_max),
+                    limite=round(MAX_BOARD_LENGTH_MM))
+            msg = tr(
+                "✅ {count} módulo(s) de armário preenchendo {vao} mm com "
+                "{caixas} caixa(s){aviso}.",
+                count=len(grupos), vao=round(vao_mm),
+                caixas=total_caixas, aviso=aviso)
+        else:
+            msg = (f"✅ {len(grupos)} módulo(s) {rotulo} "
+                   f"preenchendo {int(round(vao_mm))} mm{aviso}.")
         self.lbl_status.setText(msg)
         if hasattr(viewport, "flash_status"):
             viewport.flash_status(msg)

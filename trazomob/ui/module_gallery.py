@@ -6,7 +6,13 @@ from __future__ import annotations
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QListWidgetItem
 
-from ..domain.catalog import MODULE_CATALOG, USER_MODULE_CATEGORY, modulos_usuario
+from ..domain.catalog import (
+    MODULE_CATALOG,
+    USER_MODULE_CATEGORY,
+    USER_WARDROBE_CATEGORY,
+    modulos_usuario,
+    modulos_usuario_armarios,
+)
 from ..domain.ui_contract import should_show_config_gaveteiro
 from ..ui.thumbnails import get_module_thumbnail
 
@@ -47,6 +53,11 @@ class DialogGalleryMixin:
         # tanto na categoria dedicada quanto em "Todas as Categorias".
         if cat_filter in ("📂 Todas as Categorias", USER_MODULE_CATEGORY):
             for item in modulos_usuario():
+                if _match(item):
+                    matched_items.append(item)
+
+        if cat_filter == USER_WARDROBE_CATEGORY:
+            for item in modulos_usuario_armarios():
                 if _match(item):
                     matched_items.append(item)
 

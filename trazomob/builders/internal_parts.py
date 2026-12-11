@@ -65,7 +65,7 @@ def planejar_vaos_maleiro(
     E = max(0.0, float(esp_mm))
     E_tamp = max(0.0, float(esp_tamponamento_mm))
     larg_util_total = max(100.0, L - 2.0 * E_tamp)
-    n_caixas = max(2, min(4, int(num_caixas)))
+    n_caixas = max(2, int(num_caixas))
 
     if str(modo_caixaria).lower() == "unica":
         larg_int_total = max(50.0, larg_util_total - 2.0 * E)

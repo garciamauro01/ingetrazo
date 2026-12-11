@@ -45,7 +45,13 @@ from PySide6.QtWidgets import (
 from core.history import SnapshotImport
 
 from ..builders.cabinet import CabinetBuilder
-from ..domain.catalog import MODULE_CATALOG, USER_MODULE_CATEGORY, modulos_usuario
+from ..domain.catalog import (
+    MODULE_CATALOG,
+    USER_MODULE_CATEGORY,
+    USER_WARDROBE_CATEGORY,
+    modulos_usuario,
+    modulos_usuario_armarios,
+)
 from ..domain.i18n import tr
 from ..integrations import platform as host
 from ..ui.icons import get_module_thumbnail
@@ -423,6 +429,9 @@ class TrazoMobModuleRibbonBar(QToolBar):
                 "Roupeiros & Armários": [],
                 "Camas": [],
             },
+            "🪄 Composições": {
+                "Armários Contínuos": [],
+            },
             "🚿 Banheiro": {
                 "Gabinetes & Pias": [],
             },
@@ -451,6 +460,8 @@ class TrazoMobModuleRibbonBar(QToolBar):
                 env_map["🍳 Cozinha"]["Aéreos & Suspensos"].extend(items)
             elif "Cozinha — Torres" in cat_name:
                 env_map["🍳 Cozinha"]["Torres de Eletros"].extend(items)
+            elif "Composi" in cat_name:
+                env_map["🪄 Composições"]["Armários Contínuos"].extend(items)
             elif "Camas" in cat_name:
                 env_map["🛏️ Dormitório"]["Camas"].extend(items)
             elif "Armário" in cat_name or "Dormitório" in cat_name:
@@ -476,6 +487,9 @@ class TrazoMobModuleRibbonBar(QToolBar):
         _user_mods = modulos_usuario()
         if _user_mods:
             env_map[USER_MODULE_CATEGORY] = {"Meus Módulos": _user_mods}
+        _user_wardrobes = modulos_usuario_armarios()
+        if _user_wardrobes:
+            env_map[USER_WARDROBE_CATEGORY] = {"Meus Armários": _user_wardrobes}
 
         subtab_style = (
             "QTabWidget::pane { border: none; background-color: transparent; }"
@@ -1000,7 +1014,8 @@ class TrazoMobModuleRibbonBar(QToolBar):
         novo_L_m = float(params["largura"]) / 1000.0
 
         # ── VERIFICAÇÃO DE MESMA CATEGORIA E HERANÇA DE MEDIDAS ────────
-        cat_novo = get_module_category(mod_data.get("id", ""), default_z)
+        cat_novo = get_module_category(
+            mod_data.get("template_of") or mod_data.get("id", ""), default_z)
         is_same_cat = False
         ref_b = None
         ref_cc = {}

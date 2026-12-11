@@ -12,11 +12,18 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from PySide6.QtGui import QVector3D
 
 from ..domain.module_geometry import auto_divisoes_for_doors
+from ..domain.wardrobe_templates import (
+    default_auto_fill_interiors,
+    resolve_caixaria_mode,
+    split_wardrobe_modules,
+    wardrobe_bay_count,
+    wardrobe_door_count,
+)
 
 #: Nominal reference width per door and per drawer bank.
 DOOR_WIDTH_MM = 400.0
@@ -39,6 +46,9 @@ class LayoutModule:
     num_portas: int = 0
     num_divisoes: int = 0
     num_gavetas: int = 0
+    num_caixas: int = 0
+    interiores: list[dict] = field(default_factory=list)
+    modo_caixaria: str = "unica"
 
 
 # ---------------------------------------------------------------------------
@@ -49,12 +59,14 @@ def _normalizar_categoria(categoria: str) -> str:
     valor = str(categoria or "").strip().lower()
     if valor in ("aereo", "aéreo", "upper", "superior"):
         return "aereo"
+    if valor in ("armario", "armário", "roupeiro", "closet", "wardrobe"):
+        return "armario"
     return "inferior"
 
 
 def _normalizar_composicao(composicao: str, categoria: str) -> str:
     valor = str(composicao or "").strip().lower()
-    if categoria == "aereo":
+    if categoria in ("aereo", "armario"):
         return "portas"
     if valor in ("gavetas", "gaveteiros", "somente_gavetas"):
         return "gavetas"
@@ -145,6 +157,30 @@ def _modulos_de_gavetas(
     ]
 
 
+def _modulos_de_armario(vao_mm: float) -> list[LayoutModule]:
+    """Continuous wardrobes filling the span without exceeding the sheet.
+
+    A span wider than ``MAX_MODULE_WIDTH_MM`` becomes several wardrobes placed
+    side by side, and each one keeps its boxes narrow enough for the MDF sheet.
+    """
+    modulos: list[LayoutModule] = []
+    for largura in split_wardrobe_modules(vao_mm):
+        modo = resolve_caixaria_mode(largura, "unica")
+        n_caixas = wardrobe_bay_count(largura)
+        modulos.append(
+            LayoutModule(
+                tipo="armario_maleiro_tamponado",
+                largura_mm=float(largura),
+                num_portas=wardrobe_door_count(largura),
+                num_caixas=n_caixas,
+                interiores=default_auto_fill_interiors(
+                    largura, n_caixas, modo_caixaria=modo),
+                modo_caixaria=modo,
+            )
+        )
+    return modulos
+
+
 def _intercalar(
     portas: Iterable[LayoutModule],
     gavetas: Iterable[LayoutModule],
@@ -169,9 +205,10 @@ def plan_wall_fill(
 ) -> list[LayoutModule]:
     """Plan contiguous modules whose widths sum up to close the span.
 
-    ``categoria``: ``inferior`` or ``aereo``.
+    ``categoria``: ``inferior``, ``aereo`` or ``armario``.
     ``composicao``: ``portas``, ``misto`` (base only), or ``gavetas``
-    (base only). For wall cabinets (``aereo``), composition is always ``portas``.
+    (base only). For wall cabinets (``aereo``) and continuous wardrobes
+    (``armario``), composition is always ``portas``.
     """
     vao = float(space_mm)
     if vao < MIN_MODULE_MM:
@@ -180,6 +217,9 @@ def plan_wall_fill(
 
     categoria = _normalizar_categoria(categoria)
     composicao = _normalizar_composicao(composicao, categoria)
+
+    if categoria == "armario":
+        return _modulos_de_armario(vao)
 
     if categoria == "aereo":
         modulos = _modulos_de_portas(

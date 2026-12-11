@@ -563,7 +563,7 @@ class CamaBuilder:
         groups.append(_board_spec(mat_ctx,
             "Bicama - Peseira",
             (ox, oy, oz),
-            (L, E, H * 0.8),
+            (L, E, H),
             material, fita_c1=True, fita_c2=True, fita_l1=True, fita_l2=True
         ))
 
@@ -578,7 +578,7 @@ class CamaBuilder:
         groups.append(_board_spec(mat_ctx,
             "Bicama - Lateral Traseira",
             (ox + L - E, oy + E, oz),
-            (E, dist_y_int, H * 0.9),
+            (E, dist_y_int, H),
             material, fita_c1=True
         ))
 
@@ -591,23 +591,41 @@ class CamaBuilder:
             material, fita_c1=True, fita_c2=True
         ))
 
+        rebaixo = max(0.0, float(params.get("rebaixo_colchao_mm", params.get("beiral_colchao_mm", 50.0))))
         groups.append(_board_spec(mat_ctx,
             "Bicama - Estrado Superior",
-            (ox + E, oy + E, oz + H - 50.0),
+            (ox + E, oy + E, oz + H - rebaixo),
             (L - 2 * E, dist_y_int, 15.0),
             material, fita_c1=True, fita_c2=True
         ))
+
+        # Apoios internos do estrado superior
+        alt_apoio = 40.0
+        z_apoio = oz + H - rebaixo - alt_apoio
+        for nome_ap, x_ap in (
+            ("Bicama - Apoio Estrado Frontal", ox + E),
+            ("Bicama - Apoio Estrado Traseiro", ox + L - 2 * E),
+        ):
+            groups.append(_board_spec(
+                mat_ctx,
+                nome_ap,
+                (x_ap, oy + E, z_apoio),
+                (E, dist_y_int, alt_apoio),
+                material,
+            ))
 
         # 2. Cama Auxiliar Deslizante Inferior
         mat_frentes = material_frentes or material
         larg_aux = L - 50.0
         comp_aux = dist_y_int - 20.0
         alt_frente_aux = alt_vao_aux - 15.0
+        alt_caixa_aux = 40.0 + rebaixo
+        y_aux = oy + E + 10.0
 
         frente_aux = _board_spec(
             mat_ctx,
             "Bicama - Frente Cama Auxiliar",
-            (ox, oy + E + 10.0, oz + 10.0),
+            (ox, y_aux, oz + 10.0),
             (E, comp_aux, alt_frente_aux),
             mat_frentes,
             papel=PapelChapa.FRENTE_GAVETA,
@@ -617,14 +635,104 @@ class CamaBuilder:
         CamaBuilder._tag_slide_piece(frente_aux, QVector3D(-1.0, 0.0, 0.0), slide_aux_m, "bicama_aux")
         groups.append(frente_aux)
 
+        traseira_aux = _board_spec(
+            mat_ctx,
+            "Bicama - Traseira Cama Auxiliar",
+            (ox + larg_aux - E, y_aux, oz + 20.0),
+            (E, comp_aux, alt_caixa_aux),
+            material, fita_c1=True,
+        )
+        CamaBuilder._tag_slide_piece(traseira_aux, QVector3D(-1.0, 0.0, 0.0), slide_aux_m, "bicama_aux")
+        groups.append(traseira_aux)
+
+        for nome_lat, y_lat in (
+            ("Bicama - Peseira Cama Auxiliar", y_aux),
+            ("Bicama - Cabeceira Cama Auxiliar", y_aux + comp_aux - E),
+        ):
+            lat_aux = _board_spec(
+                mat_ctx,
+                nome_lat,
+                (ox + E, y_lat, oz + 20.0),
+                (larg_aux - 2 * E, E, alt_caixa_aux),
+                material, fita_c1=True,
+            )
+            CamaBuilder._tag_slide_piece(lat_aux, QVector3D(-1.0, 0.0, 0.0), slide_aux_m, "bicama_aux")
+            groups.append(lat_aux)
+
         estrado_aux = _board_spec(mat_ctx,
             "Bicama - Estrado Cama Auxiliar",
-            (ox + E, oy + E + 10.0 + E, oz + 45.0),
-            (larg_aux, comp_aux - 2 * E, 15.0),
+            (ox + E, y_aux + E, oz + 45.0),
+            (larg_aux - 2 * E, comp_aux - 2 * E, 15.0),
             material, fita_c1=True, fita_c2=True
         )
         CamaBuilder._tag_slide_piece(estrado_aux, QVector3D(-1.0, 0.0, 0.0), slide_aux_m, "bicama_aux")
         groups.append(estrado_aux)
+
+        # 3. Rodízios Chapa L RB50 (4 unidades nos cantos da cama auxiliar, Ø50mm, H=55mm)
+        from PySide6.QtGui import QMatrix4x4
+        from .mesh_utils import create_cylinder_group
+
+        rodizio_cantos = (
+            ("Frontal Esq", ox + E + 30.0, y_aux + E, 1.0),
+            ("Frontal Dir", ox + E + 30.0, y_aux + comp_aux - E - 24.0, -1.0),
+            ("Traseiro Esq", ox + larg_aux - E - 100.0, y_aux + E, 1.0),
+            ("Traseiro Dir", ox + larg_aux - E - 100.0, y_aux + comp_aux - E - 24.0, -1.0),
+        )
+        for nome_rod, rx, ry, dir_y in rodizio_cantos:
+            y_chapa_v = ry if dir_y > 0 else (ry + 22.0)
+            y_chapa_ext = (ry + 22.0) if dir_y > 0 else ry
+            y_aba_base = (ry - 18.0) if dir_y > 0 else (ry + 22.0)
+            metal_mat = {"name": "Aço Zincado Amarelo", "color": (0.82, 0.68, 0.22)}
+            chapa_v = _board_spec(
+                mat_ctx,
+                f"Bicama - Rodízio Chapa L {nome_rod}",
+                (rx, y_chapa_v, oz),
+                (70.0, 2.0, 55.0),
+                "Aço Zincado Amarelo",
+                PapelChapa.PECA_AVULSA,
+            )
+            aba_base = _board_spec(
+                mat_ctx,
+                f"Bicama - Rodízio Base L {nome_rod}",
+                (rx, y_aba_base, oz + 18.0),
+                (70.0, 20.0, 2.0),
+                "Aço Zincado Amarelo",
+                PapelChapa.PECA_AVULSA,
+            )
+            chapa_h = _board_spec(
+                mat_ctx,
+                f"Bicama - Rodízio Aba {nome_rod}",
+                (rx, ry, oz + 43.0),
+                (70.0, 24.0, 2.0),
+                "Aço Zincado Amarelo",
+                PapelChapa.PECA_AVULSA,
+            )
+            chapa_ext = _board_spec(
+                mat_ctx,
+                f"Bicama - Rodízio Aba Externa {nome_rod}",
+                (rx + 10.0, y_chapa_ext, oz + 10.0),
+                (50.0, 2.0, 35.0),
+                "Aço Zincado Amarelo",
+                PapelChapa.PECA_AVULSA,
+            )
+            for p_metal in (chapa_v, aba_base, chapa_h, chapa_ext):
+                p_metal.material = dict(metal_mat)
+            roda = create_cylinder_group(
+                name=f"Bicama - Roda Polímero {nome_rod}",
+                center_xy=(0.0, 0.0),
+                radius=0.025,
+                z0=-0.0065,
+                height=0.013,
+                material="Polímero Preto",
+                color=(0.12, 0.12, 0.12),
+            )
+            mat_roda = QMatrix4x4()
+            mat_roda.translate((rx + 35.0) / 1000.0, (ry + 12.0) / 1000.0, (oz + 25.0) / 1000.0)
+            mat_roda.rotate(90.0, 1.0, 0.0, 0.0)
+            roda.xform = mat_roda
+            for part in (chapa_v, aba_base, chapa_h, chapa_ext, roda):
+                CamaBuilder._tag_slide_piece(part, QVector3D(-1.0, 0.0, 0.0), slide_aux_m, "bicama_aux")
+                groups.append(part)
 
         return groups
 

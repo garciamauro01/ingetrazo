@@ -14,11 +14,13 @@ therefore opens instantly; the pictures arrive as they are scrolled to.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QRunnable, QSize, Qt, QThreadPool, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QIcon, QPixmap
+from PySide6.QtCore import QEvent, QMimeData, QObject, QRunnable, QSize, Qt, QThreadPool, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QDrag, QIcon, QPixmap
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QComboBox,
     QDialog,
@@ -463,6 +465,62 @@ class ComponentDialog(QDialog):
         self.accept()
 
 
+_MIME_USER_LIB = "application/x-trazomob-user-library-entry"
+
+
+class _DraggableLibraryList(QListWidget):
+    """QListWidget que permite arrastar itens da biblioteca do usuário para a cena."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setDragEnabled(True)
+        self.setDragDropMode(QAbstractItemView.DragOnly)
+
+    def startDrag(self, supportedActions) -> None:
+        item = self.currentItem()
+        if item is None:
+            return
+        entry = item.data(Qt.UserRole)
+        if not isinstance(entry, dict):
+            return
+        mime = QMimeData()
+        mime.setData(_MIME_USER_LIB, json.dumps(entry).encode("utf-8"))
+        drag = QDrag(self)
+        drag.setMimeData(mime)
+        icon = item.icon()
+        if not icon.isNull():
+            drag.setPixmap(icon.pixmap(64, 64))
+        drag.exec(Qt.CopyAction)
+
+
+class _ViewportDropFilter(QObject):
+    """Event filter na viewport para aceitar drop de itens da biblioteca sem alterar o core."""
+
+    def __init__(self, window, parent=None) -> None:
+        super().__init__(parent)
+        self._window = window
+
+    def eventFilter(self, obj, event) -> bool:
+        etype = event.type()
+        if etype in (QEvent.DragEnter, QEvent.DragMove):
+            if event.mimeData().hasFormat(_MIME_USER_LIB):
+                event.acceptProposedAction()
+                return True
+        elif etype == QEvent.Drop:
+            if event.mimeData().hasFormat(_MIME_USER_LIB):
+                try:
+                    raw = bytes(event.mimeData().data(_MIME_USER_LIB)).decode("utf-8")
+                    entry = json.loads(raw)
+                except Exception:
+                    return False
+                if isinstance(entry, dict) and not user_library.missing(entry):
+                    from trazomob.integrations import platform
+                    platform.insert_user_component(self._window, entry)
+                    event.acceptProposedAction()
+                    return True
+        return super().eventFilter(obj, event)
+
+
 class UserLibraryDialog(QDialog):
     """Browse, filter, insert, edit and remove the user's components."""
 
@@ -490,12 +548,18 @@ class UserLibraryDialog(QDialog):
         top.addWidget(self._marca)
         lay.addLayout(top)
 
-        self._list = QListWidget()
+        self._list = _DraggableLibraryList()
         library_grid.configure(self._list, icon=ICON,
                                grid=QSize(ICON + 40, ICON + 54))
         self._list.itemDoubleClicked.connect(lambda _i: self._insert())
         self._list.currentItemChanged.connect(self._show_credit)
         lay.addWidget(self._list, 1)
+
+        vp = getattr(window, "viewport", None)
+        if vp is not None:
+            vp.setAcceptDrops(True)
+            self._vp_drop_filter = _ViewportDropFilter(window, parent=self)
+            vp.installEventFilter(self._vp_drop_filter)
 
         self._credit = QLabel("")
         self._credit.setWordWrap(True)

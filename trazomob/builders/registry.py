@@ -1218,6 +1218,7 @@ def _build_cama_gaveteiros(cls, params: dict[str, Any], ctx: dict[str, Any]) -> 
         material_frentes=ctx.get("material_frentes"),
         mat_ctx=ctx.get("mat_ctx"),
         offset=ctx["offset"],
+        rebaixo_colchao_mm=params.get("rebaixo_colchao_mm", params.get("beiral_colchao_mm", 50.0)),
     )
     return pieces, name
 
@@ -1236,6 +1237,7 @@ def _build_cama_bau(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[l
         material_frentes=ctx.get("material_frentes"),
         mat_ctx=ctx.get("mat_ctx"),
         offset=ctx["offset"],
+        rebaixo_colchao_mm=params.get("rebaixo_colchao_mm", params.get("beiral_colchao_mm", 50.0)),
     )
     return pieces, name
 
@@ -1272,10 +1274,12 @@ def _build_cama_box_cabeceira_bau(cls, params: dict[str, Any], ctx: dict[str, An
         alt_peseira_mm=params.get("alt_peseira", 360.0),
         alt_lateral_mm=params.get("alt_lateral", 150.0),
         num_ripas=params.get("num_ripas", 12),
+        tipo_estrado=params.get("tipo_estrado", "ripado"),
         material=ctx["material"],
         material_frentes=ctx.get("material_frentes"),
         mat_ctx=ctx.get("mat_ctx"),
         offset=ctx["offset"],
+        rebaixo_colchao_mm=params.get("rebaixo_colchao_mm", params.get("beiral_colchao_mm", 50.0)),
     )
     return pieces, name
 
@@ -1292,10 +1296,12 @@ def _build_cama_cabeceira_painel(cls, params: dict[str, Any], ctx: dict[str, Any
         alt_peseira_mm=params.get("alt_peseira", 360.0),
         alt_lateral_mm=params.get("alt_lateral", 150.0),
         num_ripas=params.get("num_ripas", 12),
+        tipo_estrado=params.get("tipo_estrado", "ripado"),
         material=ctx["material"],
         material_frentes=ctx.get("material_frentes"),
         mat_ctx=ctx.get("mat_ctx"),
         offset=ctx["offset"],
+        rebaixo_colchao_mm=params.get("rebaixo_colchao_mm", params.get("beiral_colchao_mm", 50.0)),
     )
     return pieces, name
 
@@ -1420,6 +1426,7 @@ def _build_bicama(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[lis
         material_frentes=ctx.get("material_frentes"),
         mat_ctx=ctx.get("mat_ctx"),
         offset=ctx["offset"],
+        rebaixo_colchao_mm=params.get("rebaixo_colchao_mm", params.get("beiral_colchao_mm", 50.0)),
     )
     return pieces, name
 
