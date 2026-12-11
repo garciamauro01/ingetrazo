@@ -1200,6 +1200,48 @@ def _build_armario_maleiro_tamponado(cls, params: dict[str, Any], ctx: dict[str,
     return pieces, name
 
 
+@register_module_builder(("wardrobe_run", "armario_continuo"))
+def _build_wardrobe_run(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
+    """Continuous wardrobe driven by a serialized ``WardrobeSpec``.
+
+    ``params`` may already include ``wardrobe_spec`` (the canonical payload) or
+    be legacy ``armario_maleiro_tamponado`` parameters; both are migrated to a
+    spec before building.
+    """
+    from ..domain.wardrobe import WardrobeSpec
+
+    L, A, P = ctx["L_mm"], ctx["A_mm"], ctx["P_mm"]
+    raw = params.get("wardrobe_spec") or params
+    spec = WardrobeSpec.from_dict(raw)
+    # The module dimensions are authoritative on rebuild (the user may resize).
+    spec.width_mm = float(L)
+    spec.height_mm = float(A)
+    spec.depth_mm = float(P)
+
+    name = f"Armário Contínuo {len(spec.bays)} Vãos {int(L)}x{int(A)}x{int(P)}"
+    pieces = cls.build_wardrobe_run(
+        spec,
+        esp_mm=ctx["esp_mm"],
+        rodape_mm=ctx["rodape_mm"],
+        recuo_rodape_mm=float(params.get("recuo_rodape_mm", 30.0)),
+        passo_vao_mm=float(params.get("passo_vao_mm", 650.0)),
+        material=ctx["material"],
+        material_frentes=ctx["material_frentes"],
+        material_tamponamento=params.get("material_tamponamento"),
+        tipo_fundo=ctx["fundo_kwargs"].get("tipo_fundo", "rasgo"),
+        esp_fundo_mm=ctx["fundo_kwargs"].get("esp_fundo_mm", 6.0),
+        recuo_fundo_mm=ctx["fundo_kwargs"].get("recuo_fundo_mm", 10.0),
+        offset=ctx["offset"],
+        mat_ctx=ctx.get("mat_ctx"),
+        ocultar_portas=bool(params.get("ocultar_portas", False)),
+        puxador_tipo=ctx["pux_kw"]["puxador_tipo"],
+        puxador_cor=ctx["pux_kw"]["puxador_cor"],
+        puxador_pos=ctx["pux_kw"]["puxador_pos"],
+        perfil_modelo=ctx["pux_kw"]["perfil_modelo"],
+    )
+    return pieces, name
+
+
 # -------------------------------------------------------------------------
 # Custom Built-in Beds
 # -------------------------------------------------------------------------

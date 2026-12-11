@@ -14,14 +14,15 @@ from .cabinet_caixa import CaixaMixin
 from .cabinet_delegates import DelegatesMixin
 from .cabinet_module_group import ModuleGroupMixin
 from .cabinet_transform import CabinetTransformMixin
+from .wardrobe_run import WardrobeRunMixin
 
 __all__ = [
     "CabinetBuilder",
     "RotateTrazoMobModuleCommand",
     "_make_board_mesh",
-    "create_board_group",
     "build_chapa",
     "build_chapa_mm",
+    "create_board_group",
 ]
 
 
@@ -66,5 +67,6 @@ class CabinetBuilder(
     ModuleGroupMixin,
     CaixaMixin,
     CabinetTransformMixin,
+    WardrobeRunMixin,
 ):
     """Generates dynamic modules and their component parts."""

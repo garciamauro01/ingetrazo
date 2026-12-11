@@ -36,6 +36,7 @@ KIND_BANCADA = "bancada"
 KIND_AMBIENTE = "ambiente"
 KIND_PAVIMENTO = "pavimento"
 KIND_ASSEMBLY = "assembly"
+KIND_WARDROBE = "wardrobe"
 
 #: Legacy keys recognized per kind, in the order ``kind_of`` checks them.
 _KIND_KEYS: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -212,6 +213,30 @@ def module_params(group: Any) -> dict[str, Any]:
 def esquadria_params(group: Any) -> dict[str, Any]:
     """Millwork-opening (``esquadria``) parameters (copy)."""
     return _with_aliases(_merged(group), _ESQUADRIA_ALIASES)
+
+
+def wardrobe_params(group: Any) -> dict[str, Any]:
+    """Serialized ``WardrobeSpec`` stored on a continuous wardrobe module.
+
+    The spec lives inside the canonical module payload under ``wardrobe`` so
+    older readers keep working; use :func:`set_wardrobe_data` to write it.
+    """
+    spec = module_params(group).get("wardrobe")
+    return dict(spec) if isinstance(spec, dict) else {}
+
+
+def set_wardrobe_data(
+    group: Any,
+    spec: Any,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Stores a ``WardrobeSpec`` (or its dict form) on the module payload."""
+    payload = spec.to_dict() if hasattr(spec, "to_dict") else dict(spec or {})
+    payload.update(kwargs)
+    return update_module_data(group, {
+        "wardrobe": payload,
+        "wardrobe_kind": KIND_WARDROBE,
+    })
 
 
 def light_params(group: Any) -> dict[str, Any]:
