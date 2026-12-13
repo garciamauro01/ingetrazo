@@ -97,6 +97,33 @@ class SidebarWardrobeMixin:
             widget.setValue(round(float(value)))
             widget.blockSignals(False)
 
+    def _on_convert_legacy_wardrobe(self) -> None:
+        """Converts the selected ``armario_maleiro_tamponado`` into a run.
+
+        The legacy parameters are migrated once with
+        ``WardrobeSpec.from_module_params`` and rebuilt by the continuous
+        builder in a single history step, so ``Ctrl+Z`` restores the old module.
+        """
+        mod = self._active_selected_module()
+        if mod is None:
+            return
+        params = module_params(mod)
+        if str(params.get("tipo") or "") != "armario_maleiro_tamponado":
+            return
+
+        spec = WardrobeSpec.from_module_params(params)
+        set_wardrobe_data(mod, spec)
+        self._sync_run_form_dimensions(spec)
+        self._apply_changes_to_selected(forced_tipo=RUN_BUILDER_TYPE)
+
+        rebuilt = getattr(self, "_selected_module", None)
+        if rebuilt is not None and hasattr(self, "load_module"):
+            self.load_module(rebuilt)
+        if hasattr(self, "lbl_status"):
+            self.lbl_status.setText(
+                "✨ " + tr("Armário maleiro convertido em armário contínuo.")
+            )
+
     def _edit_wardrobe_bays(self) -> None:
         """Opens the composer for the selected run wardrobe and applies it."""
         mod = self._active_selected_module()

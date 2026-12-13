@@ -657,3 +657,42 @@ def test_run_wardrobe_sidebar_keeps_width_above_the_sheet_limit(qapp, isolated_p
     panel._apply_changes_to_selected()
     rebuilt = next(iter(scene.selection))
     assert WardrobeSpec.from_dict(wardrobe_params(rebuilt)).width_mm == pytest.approx(3200.0)
+
+
+def test_legacy_maleiro_converts_to_run_wardrobe_in_one_undo(qapp, isolated_prefs):
+    """The legacy maleiro can be migrated to the continuous builder reversibly."""
+    from trazomob.domain.schema import module_params, wardrobe_params
+    from trazomob.domain.wardrobe import WardrobeSpec
+    from trazomob.domain.wardrobe_composer import RUN_BUILDER_TYPE
+
+    panel, scene, vp = _make_panel(qapp)
+    mod = CabinetBuilder.build_module_group({
+        "tipo": "armario_maleiro_tamponado",
+        "largura": 2400.0,
+        "altura": 2400.0,
+        "profundidade": 600.0,
+        "rodape": 100.0,
+        "num_caixas": 3,
+        "modo_caixaria": "unica",
+    })
+    scene.groups.append(mod)
+    scene.selection = {mod}
+
+    panel.load_module(mod)
+    assert not panel.btn_maleiro_converter.isHidden()
+
+    panel._on_convert_legacy_wardrobe()
+    rebuilt = next(iter(scene.selection))
+    params = module_params(rebuilt)
+    assert params["tipo"] == RUN_BUILDER_TYPE
+    spec = WardrobeSpec.from_dict(wardrobe_params(rebuilt))
+    assert spec.width_mm == pytest.approx(2400.0)
+    assert spec.height_mm == pytest.approx(2400.0)
+    assert len(spec.bays) == 3
+
+    assert not panel.lbl_run_section.isHidden()
+    assert panel.btn_maleiro_converter.isHidden()
+
+    vp.history.undo()
+    restored = scene.groups[0]
+    assert module_params(restored)["tipo"] == "armario_maleiro_tamponado"

@@ -372,6 +372,13 @@ class SidebarFrentesMixin:
 
         self.sec_frentes.form_layout.addRow(self.grp_maleiro_interiores)
 
+        self.btn_maleiro_converter = QPushButton(tr("Converter para Armário Contínuo"))
+        self.btn_maleiro_converter.setToolTip(
+            tr("Converte este armário maleiro em um armário contínuo editável no construtor de vãos. A ação pode ser desfeita com Ctrl+Z.")
+        )
+        self.btn_maleiro_converter.clicked.connect(self._on_convert_legacy_wardrobe)
+        self.sec_frentes.form_layout.addRow(self.btn_maleiro_converter)
+
         self._maleiro_interiores_config: list[dict] = []
         self._maleiro_interiores_rows: list[dict] = []
         self._rebuilding_maleiro_rows = False
@@ -385,6 +392,7 @@ class SidebarFrentesMixin:
             self.lbl_modo_caixaria, self.cb_modo_caixaria,
             self.lbl_passo_vao, self.sp_passo_vao,
             self.grp_maleiro_interiores,
+            self.btn_maleiro_converter,
         ]
         for w in self._armario_maleiro_sidebar_widgets:
             w.setVisible(False)

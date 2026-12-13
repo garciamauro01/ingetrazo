@@ -652,5 +652,8 @@
   "Roupeiro contínuo com 3 vãos, cabideiro, prateleiras e gavetas, usando divisórias compartilhadas.": "Armario continuo con 3 vanos, colgador, estantes y cajones, usando divisorias compartilhadas.",
   "🧩 Editar vãos…": "🧩 Editar vanos…",
   "Abre o construtor para alterar largura, altura, vãos, conteúdo e frentes deste armário contínuo.": "Abre el constructor para cambiar el ancho, el alto, los vanos, el contenido y las puertas de este armario continuo.",
-  "{n} vãos · {w:.0f} × {h:.0f} mm · {fronts}": "{n} vanos · {w:.0f} × {h:.0f} mm · {fronts}"
+  "{n} vãos · {w:.0f} × {h:.0f} mm · {fronts}": "{n} vanos · {w:.0f} × {h:.0f} mm · {fronts}",
+  "Converter para Armário Contínuo": "Convertir en Armario Continuo",
+  "Converte este armário maleiro em um armário contínuo editável no construtor de vãos. A ação pode ser desfeita com Ctrl+Z.": "Convierte este armario maleiro en un armario continuo editable en el constructor de vanos. La acción se puede deshacer con Ctrl+Z.",
+  "Armário maleiro convertido em armário contínuo.": "Armario maleiro convertido en armario continuo."
 }

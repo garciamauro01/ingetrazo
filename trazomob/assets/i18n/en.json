@@ -652,5 +652,8 @@
   "Roupeiro contínuo com 3 vãos, cabideiro, prateleiras e gavetas, usando divisórias compartilhadas.": "Continuous wardrobe with 3 bays, hanging rod, shelves and drawers, using shared dividers.",
   "🧩 Editar vãos…": "🧩 Edit bays…",
   "Abre o construtor para alterar largura, altura, vãos, conteúdo e frentes deste armário contínuo.": "Opens the builder to change the width, height, bays, contents and fronts of this continuous wardrobe.",
-  "{n} vãos · {w:.0f} × {h:.0f} mm · {fronts}": "{n} bays · {w:.0f} × {h:.0f} mm · {fronts}"
+  "{n} vãos · {w:.0f} × {h:.0f} mm · {fronts}": "{n} bays · {w:.0f} × {h:.0f} mm · {fronts}",
+  "Converter para Armário Contínuo": "Convert to Continuous Wardrobe",
+  "Converte este armário maleiro em um armário contínuo editável no construtor de vãos. A ação pode ser desfeita com Ctrl+Z.": "Converts this maleiro wardrobe into a continuous wardrobe editable in the bay builder. The action can be undone with Ctrl+Z.",
+  "Armário maleiro convertido em armário contínuo.": "Maleiro wardrobe converted into a continuous wardrobe."
 }
