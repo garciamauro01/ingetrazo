@@ -40,7 +40,7 @@ def extract_ui_module_params(form_owner: Any, base_params: dict[str, Any] | None
     # Armário Maleiro Tamponado: controles exclusivos da barra lateral
     if str(params.get("tipo", "")).lower() == "armario_maleiro_tamponado":
         if hasattr(form_owner, "sp_num_caixas"):
-            params["num_caixas"] = max(2, min(4, int(form_owner.sp_num_caixas.value())))
+            params["num_caixas"] = max(2, int(form_owner.sp_num_caixas.value()))
         if hasattr(form_owner, "cb_modo_caixaria"):
             modo_cx = str(form_owner.cb_modo_caixaria.currentData() or "isoladas").lower()
             params["modo_caixaria"] = "unica" if modo_cx == "unica" else "isoladas"
@@ -371,7 +371,7 @@ def populate_ui_from_module(form_owner: Any, params: dict[str, Any]) -> None:
     if tipo == "armario_maleiro_tamponado":
         if hasattr(form_owner, "sp_num_caixas"):
             form_owner.sp_num_caixas.setValue(
-                max(2, min(4, int(params.get("num_caixas", 2))))
+                max(2, int(params.get("num_caixas", 2)))
             )
         if hasattr(form_owner, "cb_modo_caixaria"):
             modo_cx = str(params.get("modo_caixaria", "isoladas")).lower()

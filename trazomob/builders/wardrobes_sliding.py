@@ -15,6 +15,7 @@ from ..domain.wardrobe_templates import MAX_BOARD_LENGTH_MM
 from .internal_parts import (
     PASSO_VAO_PADRAO_MM,
     InternalPartsBuilder,
+    calcular_vaos_internos,
     planejar_vaos_maleiro,
 )
 from .wardrobes import _chapa, _chapa_porta
@@ -407,6 +408,18 @@ class WardrobesSlidingMixin:
             passo_vao_mm=passo_vao_mm,
         )
 
+        # Configurações de interior na ordem global dos vãos internos: cada
+        # caixa/vão é subdividido em vãos de até ``passo_vao_mm`` e a lista
+        # ``interiores`` segue essa mesma ordem (ver ``planejar_vaos_maleiro``).
+        configs_por_caixa: list[list[dict] | None] = []
+        cursor_cfg = 0
+        for caixa_idx in range(1, n_caixas + 1):
+            n_sub = max(1, sum(1 for d in descritores_vaos if d["caixa"] == caixa_idx))
+            configs_por_caixa.append(
+                interiores[cursor_cfg:cursor_cfg + n_sub] if interiores else None
+            )
+            cursor_cfg += n_sub
+
         # 1. Tamponamentos Laterais (Esq e Dir)
         # "fechado": chapa inteira cobrindo toda a profundidade P;
         # "regua": apenas régua frontal de acabamento (larg_regua_tamponamento_mm).
@@ -579,26 +592,26 @@ class WardrobesSlidingMixin:
 
                 # Partes internas abaixo da divisória do maleiro (divisão horizontal).
                 alt_util_inferior = max(0.05, z_maleiro - (z_caixaria + E))
-                cfg_modulo = interiores[i] if (interiores and i < len(interiores)) else {}
-                groups.extend(cls._build_interior_vao_maleiro(
+                groups.extend(cls._build_interior_caixa_maleiro(
                     prefixo=f"{prefix} - Interno",
-                    x_vao=cx_ox + E,
-                    y_vao=y_caixaria,
-                    z_vao=z_caixaria + E,
-                    larg_vao_m=larg_interna_indiv,
-                    prof_vao_m=prof_util_fundo,
-                    alt_vao_m=alt_util_inferior,
+                    x_caixa=cx_ox + E,
+                    y_caixa=y_caixaria,
+                    z_caixa=z_caixaria + E,
+                    larg_caixa_m=larg_interna_indiv,
+                    prof_m=prof_util_fundo,
+                    alt_m=alt_util_inferior,
                     esp_mm=esp_mm,
                     material=material,
                     cor=cor,
-                    num_gavetas=int(cfg_modulo.get("num_gavetas", num_gavetas_por_caixa) or 0),
-                    alt_gaveteiro_mm=float(cfg_modulo.get("alt_gaveteiro_mm", alt_gaveteiro_mm) or 900.0),
-                    alinhamento_gaveteiro=str(cfg_modulo.get("alinhamento_gaveteiro", alinhamento_gaveteiro) or "total"),
-                    largura_gaveteiro_mm=float(cfg_modulo.get("largura_gaveteiro_mm", largura_gaveteiro_mm) or 600.0),
-                    afastamento_gaveteiro=str(cfg_modulo.get("afastamento_gaveteiro", afastamento_gaveteiro) or "ambos"),
-                    cabideiro=bool(cfg_modulo.get("cabideiro", cabideiro)),
-                    num_prateleiras=int(cfg_modulo.get("num_prateleiras", num_prateleiras) or 0),
-                    zonas=cfg_modulo.get("zonas"),
+                    passo_vao_mm=passo_vao_mm,
+                    configs=configs_por_caixa[i],
+                    num_gavetas=num_gavetas_por_caixa,
+                    alt_gaveteiro_mm=alt_gaveteiro_mm,
+                    alinhamento_gaveteiro=alinhamento_gaveteiro,
+                    largura_gaveteiro_mm=largura_gaveteiro_mm,
+                    afastamento_gaveteiro=afastamento_gaveteiro,
+                    cabideiro=cabideiro,
+                    num_prateleiras=num_prateleiras,
                     mat_ctx=mat_ctx,
                 ))
         else:
@@ -679,26 +692,26 @@ class WardrobesSlidingMixin:
                 ))
 
                 # Partes internas abaixo da divisória do maleiro (divisão horizontal).
-                cfg_modulo = interiores[v] if (interiores and v < len(interiores)) else {}
-                groups.extend(cls._build_interior_vao_maleiro(
+                groups.extend(cls._build_interior_caixa_maleiro(
                     prefixo=f"Caixa Única - Vão {v + 1} - Interno",
-                    x_vao=x_vao,
-                    y_vao=y_caixaria,
-                    z_vao=z_caixaria + E,
-                    larg_vao_m=larg_vao,
-                    prof_vao_m=prof_util_fundo,
-                    alt_vao_m=alt_util_inferior,
+                    x_caixa=x_vao,
+                    y_caixa=y_caixaria,
+                    z_caixa=z_caixaria + E,
+                    larg_caixa_m=larg_vao,
+                    prof_m=prof_util_fundo,
+                    alt_m=alt_util_inferior,
                     esp_mm=esp_mm,
                     material=material,
                     cor=cor,
-                    num_gavetas=int(cfg_modulo.get("num_gavetas", num_gavetas_por_caixa) or 0),
-                    alt_gaveteiro_mm=float(cfg_modulo.get("alt_gaveteiro_mm", alt_gaveteiro_mm) or 900.0),
-                    alinhamento_gaveteiro=str(cfg_modulo.get("alinhamento_gaveteiro", alinhamento_gaveteiro) or "total"),
-                    largura_gaveteiro_mm=float(cfg_modulo.get("largura_gaveteiro_mm", largura_gaveteiro_mm) or 600.0),
-                    afastamento_gaveteiro=str(cfg_modulo.get("afastamento_gaveteiro", afastamento_gaveteiro) or "ambos"),
-                    cabideiro=bool(cfg_modulo.get("cabideiro", cabideiro)),
-                    num_prateleiras=int(cfg_modulo.get("num_prateleiras", num_prateleiras) or 0),
-                    zonas=cfg_modulo.get("zonas"),
+                    passo_vao_mm=passo_vao_mm,
+                    configs=configs_por_caixa[v],
+                    num_gavetas=num_gavetas_por_caixa,
+                    alt_gaveteiro_mm=alt_gaveteiro_mm,
+                    alinhamento_gaveteiro=alinhamento_gaveteiro,
+                    largura_gaveteiro_mm=largura_gaveteiro_mm,
+                    afastamento_gaveteiro=afastamento_gaveteiro,
+                    cabideiro=cabideiro,
+                    num_prateleiras=num_prateleiras,
                     mat_ctx=mat_ctx,
                 ))
 
@@ -719,6 +732,105 @@ class WardrobesSlidingMixin:
                 mat_ctx=mat_ctx,
             ))
 
+        return groups
+
+    @classmethod
+    def _build_interior_caixa_maleiro(
+        cls,
+        *,
+        prefixo: str,
+        x_caixa: float,
+        y_caixa: float,
+        z_caixa: float,
+        larg_caixa_m: float,
+        prof_m: float,
+        alt_m: float,
+        esp_mm: float,
+        material: str,
+        cor: tuple[float, float, float],
+        passo_vao_mm: float,
+        configs: list[dict] | None,
+        num_gavetas: int = 0,
+        alt_gaveteiro_mm: float = 900.0,
+        alinhamento_gaveteiro: str = "total",
+        largura_gaveteiro_mm: float = 600.0,
+        afastamento_gaveteiro: str = "ambos",
+        cabideiro: bool = False,
+        num_prateleiras: int = 0,
+        mat_ctx: ModuloMaterialContext | None = None,
+    ) -> list[Group]:
+        """Subdivide uma caixa/vão em vãos de até ``passo_vao_mm``.
+
+        ``configs`` segue a ordem global dos vãos internos (a mesma de
+        ``planejar_vaos_maleiro``); cada item configura o interior do seu vão.
+        Sem zonas empilhadas, delega ao construtor canônico de partes internas
+        (prateleiras, gavetas e cabideiro com a mesma geometria usada em todo
+        o plugin). Configurações com ``zonas`` são empilhadas vão a vão.
+        """
+        zonas_presentes = any(
+            isinstance(cfg, dict) and cfg.get("zonas") for cfg in (configs or [])
+        )
+        if not zonas_presentes:
+            mat_fita = mat_ctx.material_fita_caixa if mat_ctx else None
+            mat_frentes = mat_ctx.material_frentes if mat_ctx else None
+            return InternalPartsBuilder.build_partes_internas(
+                prefixo=prefixo,
+                largura_caixa_mm=larg_caixa_m * 1000.0,
+                altura_caixa_mm=alt_m * 1000.0,
+                profundidade_caixa_mm=prof_m * 1000.0,
+                passo_vao_mm=passo_vao_mm,
+                num_prateleiras=num_prateleiras,
+                num_gavetas=num_gavetas,
+                cabideiro=cabideiro,
+                esp_mm=esp_mm,
+                material=material,
+                material_fita=mat_fita,
+                material_frentes=mat_frentes,
+                tipo_fundo="nenhum",
+                offset=(x_caixa, y_caixa, z_caixa),
+                mat_ctx=mat_ctx,
+                configs=configs,
+            )
+
+        groups: list[Group] = []
+        vaos = calcular_vaos_internos(larg_caixa_m * 1000.0, passo_vao_mm, esp_mm)
+        if not vaos:
+            return groups
+
+        E = esp_mm / 1000.0
+        for d in range(len(vaos) - 1):
+            x_div = x_caixa + vaos[d + 1][0] / 1000.0 - E
+            groups.append(_chapa(
+                f"{prefixo} - Divisória Interna {d + 1}",
+                (x_div, y_caixa, z_caixa),
+                (E, prof_m, alt_m),
+                material, fita_c1=True, color=cor,
+            ))
+
+        for idx, (x_ini_mm, larg_mm) in enumerate(vaos):
+            cfg = configs[idx] if (configs is not None and idx < len(configs)) else {}
+            groups.extend(cls._build_interior_vao_maleiro(
+                prefixo=f"{prefixo} - Vão {idx + 1}",
+                x_vao=x_caixa + x_ini_mm / 1000.0,
+                y_vao=y_caixa,
+                z_vao=z_caixa,
+                larg_vao_m=larg_mm / 1000.0,
+                prof_vao_m=prof_m,
+                alt_vao_m=alt_m,
+                esp_mm=esp_mm,
+                material=material,
+                cor=cor,
+                num_gavetas=int(cfg.get("num_gavetas", num_gavetas) or 0),
+                alt_gaveteiro_mm=float(cfg.get("alt_gaveteiro_mm", alt_gaveteiro_mm) or 900.0),
+                alinhamento_gaveteiro=str(cfg.get("alinhamento_gaveteiro", alinhamento_gaveteiro) or "total"),
+                largura_gaveteiro_mm=float(cfg.get("largura_gaveteiro_mm", largura_gaveteiro_mm) or 600.0),
+                afastamento_gaveteiro=str(cfg.get("afastamento_gaveteiro", afastamento_gaveteiro) or "ambos"),
+                cabideiro=bool(cfg.get("cabideiro", cabideiro)),
+                num_prateleiras=int(cfg.get("num_prateleiras", num_prateleiras) or 0),
+                zonas=cfg.get("zonas"),
+                rotulo_cabideiro="Varão Cabideiro",
+                mat_ctx=mat_ctx,
+            ))
         return groups
 
     @classmethod
@@ -743,6 +855,7 @@ class WardrobesSlidingMixin:
         cabideiro: bool = False,
         num_prateleiras: int = 0,
         zonas: list[dict] | None = None,
+        rotulo_cabideiro: str = "Tubo Cabideiro",
         mat_ctx: ModuloMaterialContext | None = None,
     ) -> list[Group]:
         """Constrói o interior de um vão do maleiro com divisão horizontal:
@@ -788,7 +901,7 @@ class WardrobesSlidingMixin:
             if alt_m > 0.15:
                 z_cab = z_base + alt_m - 0.060
                 groups.append(_chapa(
-                    f"{prefixo} - Tubo Cabideiro",
+                    f"{prefixo} - {rotulo_cabideiro}",
                     (x_vao, y_vao + prof_vao_m * 0.5 - 0.012, z_cab),
                     (larg_vao_m, 0.025, 0.025),
                     "Alumínio",

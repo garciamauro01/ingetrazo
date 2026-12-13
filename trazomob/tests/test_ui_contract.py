@@ -498,7 +498,7 @@ def test_armario_maleiro_caixaria_ui_round_trip(qapp):
     assert not panel.lbl_num_caixas.isHidden()
     assert not panel.cb_modo_caixaria.isHidden()
     assert panel.sp_num_caixas.minimum() == 2
-    assert panel.sp_num_caixas.maximum() == 4
+    assert panel.sp_num_caixas.maximum() == 16
     assert panel.sp_num_caixas.value() == 2
     assert panel.cb_modo_caixaria.currentData() == "isoladas"
     assert panel.sp_passo_vao.value() == 650
