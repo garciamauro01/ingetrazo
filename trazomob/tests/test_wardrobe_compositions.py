@@ -45,16 +45,27 @@ def _base_module() -> dict:
 def test_composition_templates_are_in_the_catalog():
     assert WARDROBE_COMPOSITION_CATEGORY in catalog.MODULE_CATALOG
     templates = catalog.MODULE_CATALOG[WARDROBE_COMPOSITION_CATEGORY]
-    assert templates == composition_templates()
-    assert len(templates) >= 3
-    for template in templates:
+    legacy = [
+        item for item in templates
+        if item.get("template_of") == "armario_maleiro_tamponado"
+    ]
+    runs = [
+        item for item in templates
+        if item.get("template_of") == "armario_continuo"
+    ]
+    assert legacy == composition_templates()
+    assert len(legacy) >= 3
+    assert runs
+    for template in legacy:
         assert is_composition_template(template)
-        assert template["template_of"] == "armario_maleiro_tamponado"
         assert template["num_caixas"] == wardrobe_bay_count(template["largura"])
         assert template["num_portas"] == wardrobe_door_count(template["largura"])
         assert len(template["interiores"]) == wardrobe_internal_bay_count(
             template["largura"], template["num_caixas"],
             modo_caixaria=template["modo_caixaria"])
+    for template in runs:
+        assert is_composition_template(template)
+        assert template["wardrobe_spec"]["width_mm"] == template["largura"]
 
 
 def test_expand_interior_cycle_repeats_and_copies():

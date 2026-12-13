@@ -153,3 +153,71 @@ def test_legacy_params_migrate_through_the_run_builder():
     assert any("Divisória Compartilhada 1" in name for name in names)
     assert any("Tubo Cabideiro" in name for name in names)
     assert any("Vão 2 - Prateleira 1" in name for name in names)
+
+
+# -- composer form ----------------------------------------------------------
+
+def test_composer_form_builds_a_valid_spec():
+    from trazomob.domain.wardrobe_composer import build_spec_from_form
+
+    spec = build_spec_from_form({
+        "width_mm": 3000,
+        "height_mm": 2400,
+        "depth_mm": 600,
+        "plinth_mm": 100,
+        "fronts": "hinged",
+        "bays": [
+            {"kind": "hanging", "count": 0},
+            {"kind": "shelves", "count": 5},
+            {"kind": "drawers", "count": 4},
+            {"kind": "empty", "count": 0},
+        ],
+    })
+
+    assert spec.width_mm == pytest.approx(3000.0)
+    assert spec.fronts == "hinged"
+    assert len(spec.bays) == 4
+    assert spec.bays[0].interior[0].kind == "hanging"
+    assert spec.bays[1].interior[0].shelves == 5
+    assert spec.bays[2].interior[0].drawers == 4
+    assert spec.bays[3].interior == []
+    assert spec.validation_issues() == []
+
+
+def test_composer_default_cycle_repeats_contents():
+    from trazomob.domain.wardrobe_composer import default_bay_forms
+
+    forms = default_bay_forms(5)
+
+    assert [form["kind"] for form in forms] == [
+        "hanging", "shelves", "drawers", "hanging", "shelves"]
+
+
+def test_composer_module_data_uses_the_run_builder():
+    from trazomob.domain.wardrobe_composer import (
+        build_spec_from_form,
+        spec_to_module_data,
+    )
+
+    spec = build_spec_from_form({"width_mm": 2600, "bay_count": 3})
+    data = spec_to_module_data(spec)
+
+    assert data["template_of"] == "armario_continuo"
+    assert data["largura"] == 2600
+    assert data["wardrobe_spec"]["width_mm"] == pytest.approx(2600.0)
+    assert len(data["wardrobe_spec"]["bays"]) == 3
+
+
+def test_catalog_exposes_both_legacy_and_run_compositions():
+    from trazomob.domain.catalog import MODULE_CATALOG
+    from trazomob.domain.wardrobe_templates import WARDROBE_COMPOSITION_CATEGORY
+
+    items = MODULE_CATALOG[WARDROBE_COMPOSITION_CATEGORY]
+    builders = {item.get("template_of") for item in items}
+
+    assert "armario_maleiro_tamponado" in builders
+    assert "armario_continuo" in builders
+    run_cards = [item for item in items if item.get("template_of") == "armario_continuo"]
+    assert run_cards
+    assert all(item.get("wardrobe_spec") for item in run_cards)
+

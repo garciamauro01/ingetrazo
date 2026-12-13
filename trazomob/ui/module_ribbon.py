@@ -373,6 +373,26 @@ class TrazoMobModuleRibbonBar(QToolBar):
         self.btn_ribbon_arremate.clicked.connect(_on_click_ribbon_arremate)
         layout.addWidget(self.btn_ribbon_arremate)
 
+        # Botão do Construtor de Armário Contínuo (Fase 1)
+        self.btn_ribbon_armario = QPushButton(tr("🪄 Construtor de Armário"))
+        self.btn_ribbon_armario.setToolTip(tr(
+            "Monta um armário contínuo por vãos, com divisórias compartilhadas, "
+            "maleiro e portas de correr ou de giro."))
+        self.btn_ribbon_armario.setFixedHeight(32)
+        self.btn_ribbon_armario.setStyleSheet(
+            "QPushButton { background-color: #7C3AED; color: white; font-weight: bold; border-radius: 4px; padding: 4px 10px; font-size: 11px; }"
+            "QPushButton:hover { background-color: #6D28D9; }"
+        )
+
+        def _on_click_ribbon_armario():
+            from .wardrobe_composer_dialog import WardrobeComposerDialog
+            dialog = WardrobeComposerDialog(parent=self.window())
+            if dialog.exec() == QDialog.Accepted:
+                self.insert_module_into_scene(dialog.module_data())
+
+        self.btn_ribbon_armario.clicked.connect(_on_click_ribbon_armario)
+        layout.addWidget(self.btn_ribbon_armario)
+
 
 
         # Botão Fechar barra

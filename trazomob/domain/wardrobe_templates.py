@@ -350,6 +350,125 @@ def composition_templates() -> list[dict[str, Any]]:
     ]
 
 
+def _run_spec(
+    *,
+    width_mm: float,
+    height_mm: float,
+    depth_mm: float,
+    plinth_mm: float,
+    bays: list[dict[str, Any]],
+    fronts: str = "sliding",
+) -> dict[str, Any]:
+    """Serialized ``WardrobeSpec`` (schema 1) for a run built by the new builder."""
+    return {
+        "schema": 1,
+        "name": "Armário Contínuo",
+        "width_mm": float(width_mm),
+        "height_mm": float(height_mm),
+        "depth_mm": float(depth_mm),
+        "plinth_mm": float(plinth_mm),
+        "top_panel": True,
+        "carcass_material": "MDF Branco TX 15mm",
+        "front_material": "MDF Branco TX 18mm",
+        "side_panel_mm": 18.0,
+        "door_clearance_mm": 70.0,
+        "bays": bays,
+        "fronts": fronts,
+        "ambient": None,
+    }
+
+
+def _run_zone(kind: str, count: int = 0) -> dict[str, Any]:
+    return {
+        "kind": kind,
+        "height_mm": None,
+        "shelves": count if kind in ("shelves", "shoe") else 0,
+        "drawers": count if kind == "drawers" else 0,
+        "hanging": "single",
+        "rod_offset_mm": 60.0,
+    }
+
+
+def _run_bay(*zones: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "width_mm": None,
+        "weight": 1.0,
+        "interior": list(zones),
+        "top_zone_mm": 400.0,
+        "front": "none",
+        "side_panel": "auto",
+    }
+
+
+def wardrobe_run_templates() -> list[dict[str, Any]]:
+    """Composition cards built by the continuous ``armario_continuo`` builder.
+
+    They share the wardrobe category with the legacy templates but carry a full
+    ``wardrobe_spec``; the insert path resolves ``template_of`` to the new
+    builder, so bays share one divider per junction.
+    """
+    specs = [
+        (
+            "composicao_run_closet_casal_3200",
+            "✨ Armário Contínuo 3,20 m (3 Vãos)",
+            "Armário contínuo do novo construtor: 3 vãos com maleiro, "
+            + "divisórias compartilhadas e portas de correr.",
+            3200,
+            2450,
+            600,
+            [
+                _run_bay(_run_zone("hanging")),
+                _run_bay(_run_zone("shelves", 4)),
+                _run_bay(_run_zone("drawers", 4)),
+            ],
+        ),
+        (
+            "composicao_run_roupeiro_2400",
+            "✨ Armário Contínuo 2,40 m (3 Vãos)",
+            "Roupeiro contínuo com 3 vãos, cabideiro, prateleiras e gavetas, "
+            + "usando divisórias compartilhadas.",
+            2400,
+            2400,
+            600,
+            [
+                _run_bay(_run_zone("hanging")),
+                _run_bay(_run_zone("shelves", 4)),
+                _run_bay(_run_zone("hanging")),
+            ],
+        ),
+    ]
+    cards: list[dict[str, Any]] = []
+    for id_, nome, desc, width, height, depth, bays in specs:
+        spec = _run_spec(
+            width_mm=width,
+            height_mm=height,
+            depth_mm=depth,
+            plinth_mm=100.0,
+            bays=bays,
+        )
+        cards.append({
+            "id": id_,
+            "nome": nome,
+            "desc": desc,
+            "template_of": "armario_continuo",
+            "composicao": True,
+            "largura": round(width),
+            "altura": round(height),
+            "profundidade": round(depth),
+            "rodape": 100,
+            "num_portas": min(4, wardrobe_door_count(width)),
+            "ocultar_portas": False,
+            "has_portas": True,
+            "has_gavetas": True,
+            "has_prateleiras": True,
+            "has_fundo": True,
+            "has_rodape": True,
+            "wardrobe_spec": spec,
+            "default_z": 0.0,
+        })
+    return cards
+
+
 def is_wardrobe_module(item: dict[str, Any] | None) -> bool:
     """Whether a catalog/user module describes a wardrobe (not a base cabinet)."""
     if not isinstance(item, dict):

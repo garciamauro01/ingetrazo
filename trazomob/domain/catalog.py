@@ -11,6 +11,7 @@ from .wardrobe_templates import (
     WARDROBE_COMPOSITION_CATEGORY,
     composition_templates,
     is_wardrobe_module,
+    wardrobe_run_templates,
 )
 
 MODULE_CATALOG = {
@@ -782,7 +783,7 @@ MODULE_CATALOG = {
             "default_z": 0.0,
         },
     ],
-    WARDROBE_COMPOSITION_CATEGORY: composition_templates(),
+    WARDROBE_COMPOSITION_CATEGORY: composition_templates() + wardrobe_run_templates(),
 }
 
 
@@ -872,7 +873,7 @@ def build_user_module(
     for chave in ("largura", "altura", "profundidade", "rodape"):
         if chave in params:
             try:
-                novo[chave] = int(round(float(params[chave])))
+                novo[chave] = round(float(params[chave]))
             except (TypeError, ValueError):
                 pass
     for chave in ("num_prateleiras", "num_portas", "num_gavetas"):
