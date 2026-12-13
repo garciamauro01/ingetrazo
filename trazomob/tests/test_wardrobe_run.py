@@ -40,6 +40,11 @@ def _names(pieces) -> list[str]:
     return [str(getattr(piece, "name", "")) for piece in pieces]
 
 
+def module_params_of(group) -> dict:
+    from trazomob.domain.schema import module_params
+    return module_params(group)
+
+
 def test_layout_closes_the_span_including_shared_panels():
     layout = wardrobe_run_layout(_spec(), divider_mm=15.0)
 
@@ -220,4 +225,84 @@ def test_catalog_exposes_both_legacy_and_run_compositions():
     run_cards = [item for item in items if item.get("template_of") == "armario_continuo"]
     assert run_cards
     assert all(item.get("wardrobe_spec") for item in run_cards)
+
+
+# -- sidebar integration ----------------------------------------------------
+
+def test_spec_to_form_round_trips_the_main_contents():
+    from trazomob.domain.wardrobe_composer import build_spec_from_form, spec_to_form
+
+    original = build_spec_from_form({
+        "width_mm": 3000,
+        "height_mm": 2450,
+        "depth_mm": 620,
+        "fronts": "hinged",
+        "bays": [
+            {"kind": "hanging", "count": 0},
+            {"kind": "shelves", "count": 6},
+            {"kind": "drawers", "count": 3},
+        ],
+    })
+
+    form = spec_to_form(original)
+    rebuilt = build_spec_from_form(form)
+
+    assert form["bay_count"] == 3
+    assert [bay["kind"] for bay in form["bays"]] == [
+        "hanging", "shelves", "drawers"]
+    assert rebuilt.width_mm == pytest.approx(3000.0)
+    assert rebuilt.fronts == "hinged"
+    assert rebuilt.bays[1].interior[0].shelves == 6
+    assert rebuilt.bays[2].interior[0].drawers == 3
+
+
+def test_set_wardrobe_data_keeps_both_mirrors_in_sync():
+    spec = _spec()
+    params = {
+        "tipo": "armario_continuo",
+        "largura": 3200.0,
+        "altura": 2400.0,
+        "profundidade": 600.0,
+        "wardrobe": spec.to_dict(),
+    }
+    master = CabinetBuilder.build_module_group(params)
+    assert master is not None
+
+    set_wardrobe_data(master, spec)
+    stored = module_params_of(master)
+
+    assert stored["wardrobe"] == stored["wardrobe_spec"]
+    assert WardrobeSpec.from_dict(wardrobe_params(master)).width_mm == pytest.approx(3200.0)
+
+
+def test_rebuild_persists_the_resized_spec():
+    spec = _spec()
+    params = {
+        "tipo": "armario_continuo",
+        "largura": 3200.0,
+        "altura": 2400.0,
+        "profundidade": 600.0,
+        "wardrobe": spec.to_dict(),
+        "wardrobe_spec": spec.to_dict(),
+    }
+    master = CabinetBuilder.build_module_group(params)
+    assert master is not None
+
+    stored = module_params_of(master)
+    assert stored["wardrobe"]["width_mm"] == pytest.approx(3200.0)
+    assert stored["wardrobe"]["bays"], "spec must survive the rebuild"
+
+
+def test_composer_dialog_prefills_an_existing_spec(qapp):
+    from trazomob.ui.wardrobe_composer_dialog import WardrobeComposerDialog
+
+    spec = _spec()
+    dialog = WardrobeComposerDialog(spec=spec)
+
+    assert dialog.sp_width.value() == 3200
+    assert dialog.sp_bays.value() == 3
+    assert dialog.cb_fronts.currentData() == "sliding"
+    data = dialog.module_data()
+    assert data["template_of"] == "armario_continuo"
+    assert len(data["wardrobe_spec"]["bays"]) == 3
 

@@ -389,6 +389,29 @@ class SidebarFrentesMixin:
         for w in self._armario_maleiro_sidebar_widgets:
             w.setVisible(False)
 
+        # --- Armário Contínuo (novo construtor por vãos) ---
+        self.lbl_run_section = QLabel("<b>✨ Armário Contínuo:</b>")
+        self.sec_frentes.form_layout.addRow(self.lbl_run_section)
+
+        self.lbl_run_bays = QLabel("")
+        self.lbl_run_bays.setWordWrap(True)
+        self.sec_frentes.form_layout.addRow(self.lbl_run_bays)
+
+        self.btn_run_edit = QPushButton(tr("🧩 Editar vãos…"))
+        self.btn_run_edit.setToolTip(tr(
+            "Abre o construtor para alterar largura, altura, vãos, conteúdo e "
+            "frentes deste armário contínuo."))
+        self.btn_run_edit.clicked.connect(self._edit_wardrobe_bays)
+        self.sec_frentes.form_layout.addRow(self.btn_run_edit)
+
+        self._run_sidebar_widgets = [
+            self.lbl_run_section,
+            self.lbl_run_bays,
+            self.btn_run_edit,
+        ]
+        for w in self._run_sidebar_widgets:
+            w.setVisible(False)
+
         # A malha de vãos muda com a geometria; atualiza as linhas sem tocar no 3D.
         self.sp_num_caixas.valueChanged.connect(self._on_maleiro_layout_changed)
         self.cb_modo_caixaria.currentIndexChanged.connect(self._on_maleiro_layout_changed)

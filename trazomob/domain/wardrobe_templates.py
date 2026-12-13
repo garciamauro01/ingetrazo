@@ -463,6 +463,7 @@ def wardrobe_run_templates() -> list[dict[str, Any]]:
             "has_prateleiras": True,
             "has_fundo": True,
             "has_rodape": True,
+            "wardrobe": spec,
             "wardrobe_spec": spec,
             "default_z": 0.0,
         })

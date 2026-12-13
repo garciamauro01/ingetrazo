@@ -45,6 +45,7 @@ from ..ui.sidebar_module_loader import SidebarModuleLoaderMixin
 from ..ui.sidebar_scene_controller import SidebarSceneMixin
 from ..ui.sidebar_wall_controller import SidebarWallMixin
 from ..ui.sidebar_walls_ui import SidebarWallsUIMixin
+from ..ui.sidebar_wardrobe_controller import SidebarWardrobeMixin
 
 # Categorias do catálogo que são compatíveis para "Trocar Tipo" (Swap).
 _SWAP_COMPATIBLE_CATEGORIES = {
@@ -72,7 +73,7 @@ from ..ui.sidebar_interact_controller import SidebarInteractBatchMixin
 from ..ui.sidebar_light_controller import SidebarLightMixin
 
 
-class TrazoMobSidebarPanel(QWidget, SidebarWallMixin, SidebarWallsUIMixin, SidebarAjustesMixin, SidebarModuleLoaderMixin, SidebarApplyMixin, SidebarSceneMixin, SidebarActionsMixin, SidebarFrentesMixin, SidebarMateriaisMixin, SidebarPuxadoresMixin, SidebarMedidasMixin, SidebarEsquadriaMixin, SidebarFitMixin, SidebarInteractBatchMixin, SidebarLightMixin, SidebarAlignMixin):
+class TrazoMobSidebarPanel(QWidget, SidebarWallMixin, SidebarWallsUIMixin, SidebarAjustesMixin, SidebarModuleLoaderMixin, SidebarApplyMixin, SidebarSceneMixin, SidebarActionsMixin, SidebarFrentesMixin, SidebarMateriaisMixin, SidebarPuxadoresMixin, SidebarMedidasMixin, SidebarEsquadriaMixin, SidebarFitMixin, SidebarInteractBatchMixin, SidebarLightMixin, SidebarAlignMixin, SidebarWardrobeMixin):
     """Painel de encaixe da barra lateral para edição dinâmica de módulos do TrazoMob."""
 
     def __init__(self, app, parent: QWidget | None = None) -> None:

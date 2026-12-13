@@ -31,6 +31,7 @@ from ..domain.wardrobe import WardrobeSpec
 from ..domain.wardrobe_composer import (
     build_spec_from_form,
     default_bay_forms,
+    spec_to_form,
     spec_to_module_data,
 )
 
@@ -46,7 +47,7 @@ _CONTENT_LABELS = (
 class WardrobeComposerDialog(QDialog):
     """Small form that produces a continuous wardrobe spec."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, spec: WardrobeSpec | None = None):
         super().__init__(parent)
         self.setWindowTitle(tr("Construtor de Armário Contínuo"))
         self.setMinimumWidth(640)
@@ -103,7 +104,25 @@ class WardrobeComposerDialog(QDialog):
         layout.addWidget(buttons)
 
         self.sp_bays.valueChanged.connect(self._rebuild_rows)
-        self._rebuild_rows(self.sp_bays.value())
+        if spec is not None:
+            self._load_spec(spec)
+        else:
+            self._rebuild_rows(self.sp_bays.value())
+
+    def _load_spec(self, spec: WardrobeSpec) -> None:
+        """Prefills the form with an existing spec (sidebar/dialog reuse)."""
+        form = spec_to_form(spec)
+        self.sp_width.setValue(round(form["width_mm"]))
+        self.sp_height.setValue(round(form["height_mm"]))
+        self.sp_depth.setValue(round(form["depth_mm"]))
+        self.sp_plinth.setValue(round(form["plinth_mm"]))
+        self.sp_top.setValue(round(form["top_zone_mm"]))
+        fronts = self.cb_fronts.findData(form["fronts"])
+        self.cb_fronts.setCurrentIndex(max(fronts, 0))
+        self.sp_bays.blockSignals(True)
+        self.sp_bays.setValue(int(form["bay_count"]))
+        self.sp_bays.blockSignals(False)
+        self._rebuild_rows(int(form["bay_count"]), source=form["bays"])
 
     def _spin(self, minimum: int, maximum: int, value: int,
               step: int, tooltip: str) -> QSpinBox:
@@ -123,8 +142,8 @@ class WardrobeComposerDialog(QDialog):
             })
         return state
 
-    def _rebuild_rows(self, count: int) -> None:
-        previous = self._current_rows()
+    def _rebuild_rows(self, count: int, source: list[dict[str, Any]] | None = None) -> None:
+        previous = list(source) if source is not None else self._current_rows()
         total = max(1, int(count))
         defaults = default_bay_forms(total)
         self.table.setRowCount(total)

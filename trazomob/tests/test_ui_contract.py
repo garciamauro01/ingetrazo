@@ -555,3 +555,105 @@ def test_armario_maleiro_caixaria_ui_round_trip(qapp):
     panel._apply_changes_to_selected()
     params = list(scene.selection)[0].ext["trazomob_module"]
     assert all(c["conteudo"] == "vazio" for c in params["interiores"])
+
+
+# ── 9. Aba 2: armário contínuo (construtor de vãos) ───────────────────────────
+
+def test_run_wardrobe_sidebar_shows_the_bay_editor(qapp, isolated_prefs):
+    from trazomob.domain.schema import set_wardrobe_data, wardrobe_params
+    from trazomob.domain.wardrobe import BaySpec, WardrobeSpec, ZoneSpec
+
+    panel, scene, _ = _make_panel(qapp)
+    spec = WardrobeSpec(
+        width_mm=2400.0,
+        height_mm=2400.0,
+        depth_mm=600.0,
+        bays=[
+            BaySpec(interior=[ZoneSpec("hanging")], top_zone_mm=400.0),
+            BaySpec(interior=[ZoneSpec("shelves", shelves=4)], top_zone_mm=400.0),
+        ],
+        fronts="sliding",
+    )
+    mod = CabinetBuilder.build_module_group({
+        "tipo": "armario_continuo",
+        "largura": 2400.0,
+        "altura": 2400.0,
+        "profundidade": 600.0,
+        "wardrobe": spec.to_dict(),
+    })
+    scene.groups.append(mod)
+    scene.selection = {mod}
+
+    panel.load_module(mod)
+
+    assert not panel.lbl_run_section.isHidden()
+    assert not panel.btn_run_edit.isHidden()
+    assert not panel.lbl_run_bays.isHidden()
+    assert panel.lbl_maleiro_section.isHidden()
+    assert panel.sp_qtd_elem.isHidden()
+    assert "2" in panel.lbl_run_bays.text()
+
+    # Editing through the composer path: the spec is written, the sidebar
+    # dimensions are synced and the module is rebuilt with the new bays.
+    edited = WardrobeSpec(
+        width_mm=2800.0,
+        height_mm=2450.0,
+        depth_mm=620.0,
+        bays=[
+            BaySpec(interior=[ZoneSpec("hanging")], top_zone_mm=400.0),
+            BaySpec(interior=[ZoneSpec("drawers", drawers=4)], top_zone_mm=400.0),
+            BaySpec(interior=[ZoneSpec("shelves", shelves=5)], top_zone_mm=400.0),
+        ],
+        fronts="hinged",
+    )
+    set_wardrobe_data(mod, edited)
+    panel._sync_run_form_dimensions(edited)
+    panel._apply_changes_to_selected()
+
+    rebuilt = next(iter(scene.selection))
+    restored = WardrobeSpec.from_dict(wardrobe_params(rebuilt))
+    assert restored.width_mm == pytest.approx(2800.0)
+    assert restored.height_mm == pytest.approx(2450.0)
+    assert len(restored.bays) == 3
+    assert restored.fronts == "hinged"
+    assert any("Divisória Compartilhada" in c.name for c in rebuilt.children)
+
+    panel.load_module(rebuilt)
+    assert not panel.lbl_run_section.isHidden()
+    assert "3" in panel.lbl_run_bays.text()
+    assert panel.sp_largura.value() == 2800
+
+
+def test_run_wardrobe_sidebar_keeps_width_above_the_sheet_limit(qapp, isolated_prefs):
+    """A 3.20 m card must not be clamped to the usable board length on edit."""
+    from trazomob.domain.schema import wardrobe_params
+    from trazomob.domain.wardrobe import BaySpec, WardrobeSpec, ZoneSpec
+
+    panel, scene, _ = _make_panel(qapp)
+    spec = WardrobeSpec(
+        width_mm=3200.0,
+        height_mm=2450.0,
+        depth_mm=600.0,
+        bays=[
+            BaySpec(interior=[ZoneSpec("hanging")], top_zone_mm=400.0),
+            BaySpec(interior=[ZoneSpec("shelves", shelves=4)], top_zone_mm=400.0),
+            BaySpec(interior=[ZoneSpec("drawers", drawers=4)], top_zone_mm=400.0),
+        ],
+        fronts="sliding",
+    )
+    mod = CabinetBuilder.build_module_group({
+        "tipo": "armario_continuo",
+        "largura": 3200.0,
+        "altura": 2450.0,
+        "profundidade": 600.0,
+        "wardrobe": spec.to_dict(),
+    })
+    scene.groups.append(mod)
+    scene.selection = {mod}
+
+    panel.load_module(mod)
+    assert panel.sp_largura.value() == 3200
+
+    panel._apply_changes_to_selected()
+    rebuilt = next(iter(scene.selection))
+    assert WardrobeSpec.from_dict(wardrobe_params(rebuilt)).width_mm == pytest.approx(3200.0)

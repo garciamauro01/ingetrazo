@@ -103,6 +103,10 @@ _MODULE_ALIASES: dict[str, tuple[str, ...]] = {
 
     "material_frentes": ("material_frentes", "fronts_material"),
     "fronts_material": ("fronts_material", "material_frentes"),
+
+    # Continuous wardrobe (WardrobeSpec): ``wardrobe`` is canonical, while the
+    # insert pipeline historically carried the same payload as ``wardrobe_spec``.
+    "wardrobe": ("wardrobe", "wardrobe_spec"),
 }
 
 #: Canonical millwork-opening (``esquadria``) fields and the names representing them in each mirror.
@@ -230,11 +234,16 @@ def set_wardrobe_data(
     spec: Any,
     **kwargs: Any,
 ) -> dict[str, Any]:
-    """Stores a ``WardrobeSpec`` (or its dict form) on the module payload."""
+    """Stores a ``WardrobeSpec`` (or its dict form) on the module payload.
+
+    Both mirrors (``wardrobe`` and ``wardrobe_spec``) receive the *same*
+    dictionary, so a later resizing rebuild cannot resurrect a stale copy.
+    """
     payload = spec.to_dict() if hasattr(spec, "to_dict") else dict(spec or {})
     payload.update(kwargs)
     return update_module_data(group, {
         "wardrobe": payload,
+        "wardrobe_spec": payload,
         "wardrobe_kind": KIND_WARDROBE,
     })
 

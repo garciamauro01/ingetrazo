@@ -90,6 +90,7 @@ class SidebarModuleLoaderMixin:
                 self.cb_trocar_tipo.blockSignals(False)
 
             # Popula valores comuns na barra lateral através do mapper centralizado
+            self._prepare_run_dimension_limits(mod, params)
             populate_ui_from_module(self, params)
 
             if hasattr(self, "lbl_prof"):
@@ -174,9 +175,15 @@ class SidebarModuleLoaderMixin:
             has_fundo_suportado = bool(_mod_cat.get("has_fundo", True))
             has_rodape_suportado = bool(_mod_cat.get("has_rodape", False))
             is_canto_reto = (tipo == "balcao_canto")
+            is_run_wardrobe = self._is_run_wardrobe(params)
 
             # Configura visibilidade do seletor de Portas / Gavetas / Vãos (sp_qtd_elem)
-            if is_canto_reto:
+            if is_run_wardrobe:
+                # The continuous builder owns bays and fronts; the generic
+                # doors/drawers selector would contradict the composer.
+                self.lbl_qtd_elem.setVisible(False)
+                self.sp_qtd_elem.setVisible(False)
+            elif is_canto_reto:
                 # Balcão de Canto Reto: 1 porta fixa, sem campo seletor de portas
                 self.lbl_qtd_elem.setVisible(False)
                 self.sp_qtd_elem.setVisible(False)
@@ -663,7 +670,7 @@ class SidebarModuleLoaderMixin:
                 and not (is_peca_avulsa and not str(tipo).startswith(("peca_porta", "peca_frente_gaveta")))
             )
             tem_estrutura_interna = (
-                (has_prat_suportadas or supports_divisoes or has_gavetas_suportadas or has_fundo_suportado or has_rodape_suportado or is_misto or tipo in ("balcao_misto", "balcao_forno", "cama_colmeia", "peca_gaveteiro_avulso"))
+                (has_prat_suportadas or supports_divisoes or has_gavetas_suportadas or has_fundo_suportado or has_rodape_suportado or is_misto or is_run_wardrobe or tipo in ("balcao_misto", "balcao_forno", "cama_colmeia", "peca_gaveteiro_avulso"))
                 and not is_pedra
                 and (not is_cama or tipo == "cama_colmeia")
                 and not (is_peca_avulsa and tipo not in ("peca_portas_correr", "peca_gaveteiro_avulso"))
@@ -721,6 +728,17 @@ class SidebarModuleLoaderMixin:
                         dict(c) for c in configs_salvas
                     ] if isinstance(configs_salvas, list) and configs_salvas else [cfg_legado]
                     self._refresh_maleiro_interiores_rows(sync_from_widgets=False)
+
+            if hasattr(self, "_run_sidebar_widgets"):
+                if is_run_wardrobe:
+                    try:
+                        spec = self._run_wardrobe_spec(mod)
+                    except (AttributeError, KeyError, TypeError, ValueError):
+                        spec = None
+                    if spec is not None and hasattr(self, "lbl_run_bays"):
+                        self.lbl_run_bays.setText(self._run_wardrobe_status_text(spec))
+                for w in self._run_sidebar_widgets:
+                    w.setVisible(is_run_wardrobe)
 
             if is_canto_l_asa:
                 if hasattr(self, "lbl_larg_asa_esq"):

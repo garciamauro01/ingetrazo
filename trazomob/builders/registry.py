@@ -1204,19 +1204,36 @@ def _build_armario_maleiro_tamponado(cls, params: dict[str, Any], ctx: dict[str,
 def _build_wardrobe_run(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
     """Continuous wardrobe driven by a serialized ``WardrobeSpec``.
 
-    ``params`` may already include ``wardrobe_spec`` (the canonical payload) or
-    be legacy ``armario_maleiro_tamponado`` parameters; both are migrated to a
-    spec before building.
+    ``params`` may already include ``wardrobe_spec`` (the canonical payload,
+    mirrored as ``wardrobe``) or be legacy ``armario_maleiro_tamponado``
+    parameters; both are migrated to a spec before building. The normalized
+    spec is written back in place so a rebuild (e.g. resizing in the sidebar)
+    persists the new dimensions.
     """
     from ..domain.wardrobe import WardrobeSpec
 
     L, A, P = ctx["L_mm"], ctx["A_mm"], ctx["P_mm"]
-    raw = params.get("wardrobe_spec") or params
+    raw = params.get("wardrobe") or params.get("wardrobe_spec") or params
     spec = WardrobeSpec.from_dict(raw)
     # The module dimensions are authoritative on rebuild (the user may resize).
     spec.width_mm = float(L)
     spec.height_mm = float(A)
     spec.depth_mm = float(P)
+    spec.plinth_mm = float(ctx["rodape_mm"])
+    data = spec.to_dict()
+    stored = params.get("wardrobe")
+    if not isinstance(stored, dict) or stored is params:
+        stored = params.get("wardrobe_spec")
+    if isinstance(stored, dict) and stored is not params:
+        # ``save_params`` is a shallow copy of ``params``; mutating the nested
+        # payload in place keeps both mirrors and the document in sync.
+        stored.clear()
+        stored.update(data)
+        params["wardrobe"] = stored
+        params["wardrobe_spec"] = stored
+    else:
+        params["wardrobe"] = data
+        params["wardrobe_spec"] = data
 
     name = f"Armário Contínuo {len(spec.bays)} Vãos {int(L)}x{int(A)}x{int(P)}"
     pieces = cls.build_wardrobe_run(

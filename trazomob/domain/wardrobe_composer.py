@@ -105,6 +105,42 @@ def build_spec_from_form(form: dict[str, Any]) -> WardrobeSpec:
     )
 
 
+def spec_to_form(spec: WardrobeSpec) -> dict[str, Any]:
+    """Composer form values that reproduce ``spec`` (inverse of the builder).
+
+    Only the first zone of each bay is represented: the composer offers one
+    content per bay, so reopening a hand-edited spec keeps the main content and
+    the remaining zones are lost on save (documented limitation of the shell).
+    """
+    bays: list[dict[str, Any]] = []
+    for bay in spec.bays:
+        zone = bay.interior[0] if bay.interior else None
+        if zone is None:
+            bays.append({"kind": "empty", "count": 0})
+            continue
+        kind = str(zone.kind or "shelves")
+        if kind == "drawers":
+            count = int(zone.drawers)
+        elif kind in ("shelves", "shoe"):
+            count = int(zone.shelves)
+        else:
+            count = 0
+        bays.append({"kind": kind, "count": count})
+    if not bays:
+        bays = default_bay_forms(1)
+    return {
+        "name": spec.name,
+        "width_mm": float(spec.width_mm),
+        "height_mm": float(spec.height_mm),
+        "depth_mm": float(spec.depth_mm),
+        "plinth_mm": float(spec.plinth_mm),
+        "top_zone_mm": float(spec.bays[0].top_zone_mm) if spec.bays else 400.0,
+        "bay_count": len(bays),
+        "fronts": str(spec.fronts or "sliding"),
+        "bays": bays,
+    }
+
+
 def spec_to_module_data(
     spec: WardrobeSpec,
     *,
@@ -112,6 +148,7 @@ def spec_to_module_data(
     default_z: float = 0.0,
 ) -> dict[str, Any]:
     """Catalog/module dictionary that inserts ``spec`` with the run builder."""
+    payload = spec.to_dict()
     return {
         "id": "armario_continuo_personalizado",
         "template_of": RUN_BUILDER_TYPE,
@@ -127,6 +164,7 @@ def spec_to_module_data(
         "has_prateleiras": True,
         "has_fundo": True,
         "has_rodape": True,
-        "wardrobe_spec": spec.to_dict(),
+        "wardrobe": payload,
+        "wardrobe_spec": payload,
         "default_z": float(default_z),
     }
