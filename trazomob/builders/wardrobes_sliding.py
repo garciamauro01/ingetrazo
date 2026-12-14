@@ -948,6 +948,21 @@ class WardrobesSlidingMixin:
                     _add_cabideiro(z_cursor, alt_z)
                 elif tipo_z == "prateleiras":
                     _add_prateleiras(z_cursor, alt_z, int(z_cfg.get("num_prateleiras", 1) or 1))
+
+                if bool(z_cfg.get("led")):
+                    groups.append(_chapa(
+                        f"{prefixo} - Zona {idx_z + 1} - LED",
+                        (x_vao, y_vao, z_cursor + alt_z - 0.012),
+                        (larg_vao_m, 0.020, 0.010),
+                        "LED", color=(1.0, 0.95, 0.80),
+                    ))
+                if bool(z_cfg.get("mirror")):
+                    groups.append(_chapa(
+                        f"{prefixo} - Zona {idx_z + 1} - Espelho",
+                        (x_vao, y_vao + prof_vao_m - 0.006, z_cursor + 0.020),
+                        (larg_vao_m, 0.004, max(0.05, alt_z - 0.040)),
+                        "Espelho", color=(0.85, 0.90, 0.95),
+                    ))
                 z_cursor += alt_z
             return groups
 

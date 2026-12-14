@@ -14,6 +14,7 @@ from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -107,14 +108,16 @@ class WardrobeComposerDialog(QDialog):
         layout.addWidget(self.table, stretch=1)
 
         layout.addWidget(QLabel(tr("Zonas (de baixo para cima):")))
-        self.table_zones = QTableWidget(0, 3, self)
+        self.table_zones = QTableWidget(0, 5, self)
         self.table_zones.setHorizontalHeaderLabels(
-            [tr("Vão"), tr("Conteúdo:"), tr("Quantidade:")])
+            [tr("Vão"), tr("Conteúdo:"), tr("Quantidade:"), tr("LED"), tr("Espelho")])
         self.table_zones.verticalHeader().setVisible(False)
         header_z = self.table_zones.horizontalHeader()
         header_z.setSectionResizeMode(0, QHeaderView.ResizeToContents)
         header_z.setSectionResizeMode(1, QHeaderView.Stretch)
         header_z.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        header_z.setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        header_z.setSectionResizeMode(4, QHeaderView.ResizeToContents)
         layout.addWidget(self.table_zones, stretch=1)
 
         zone_buttons = QHBoxLayout()
@@ -261,7 +264,15 @@ class WardrobeComposerDialog(QDialog):
         spin.setValue(max(0, int(zone.get("count", 0) or 0)))
         self.table_zones.setCellWidget(index, 2, spin)
 
-        row = {"bay": bay, "combo": combo, "spin": spin}
+        led = QCheckBox(self.table_zones)
+        led.setChecked(bool(zone.get("led")))
+        self.table_zones.setCellWidget(index, 3, led)
+
+        mirror = QCheckBox(self.table_zones)
+        mirror.setChecked(bool(zone.get("mirror")))
+        self.table_zones.setCellWidget(index, 4, mirror)
+
+        row = {"bay": bay, "combo": combo, "spin": spin, "led": led, "mirror": mirror}
         combo.currentIndexChanged.connect(
             lambda _idx, r=row: self._sync_count_state(r))
         self._zone_rows.append(row)
@@ -330,6 +341,8 @@ class WardrobeComposerDialog(QDialog):
                 bays[bay_index]["zones"].append({
                     "kind": zone["combo"].currentData(),
                     "count": int(zone["spin"].value()),
+                    "led": bool(zone["led"].isChecked()),
+                    "mirror": bool(zone["mirror"].isChecked()),
                 })
         for bay in bays:
             if bay["zones"]:

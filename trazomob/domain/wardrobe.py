@@ -86,6 +86,8 @@ class ZoneSpec:
     drawers: int = 0
     hanging: str = "single"
     rod_offset_mm: float = 60.0
+    led: bool = False
+    mirror: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -95,6 +97,8 @@ class ZoneSpec:
             "drawers": int(self.drawers),
             "hanging": self.hanging,
             "rod_offset_mm": float(self.rod_offset_mm),
+            "led": bool(self.led),
+            "mirror": bool(self.mirror),
         }
 
     @classmethod
@@ -110,6 +114,8 @@ class ZoneSpec:
             drawers=max(0, _as_int(data.get("drawers"))),
             hanging=str(data.get("hanging") or "single"),
             rod_offset_mm=_as_float(data.get("rod_offset_mm"), 60.0),
+            led=_as_bool(data.get("led")),
+            mirror=_as_bool(data.get("mirror")),
         )
 
     @classmethod
@@ -127,6 +133,8 @@ class ZoneSpec:
             ),
             shelves=max(0, _as_int(data.get("num_prateleiras"))),
             drawers=max(0, _as_int(data.get("num_gavetas"))),
+            led=_as_bool(data.get("led")),
+            mirror=_as_bool(data.get("mirror")),
         )
 
     def to_legacy_zone(self) -> dict[str, Any]:
@@ -138,6 +146,10 @@ class ZoneSpec:
             data["num_prateleiras"] = int(self.shelves)
         if self.drawers:
             data["num_gavetas"] = int(self.drawers)
+        if self.led:
+            data["led"] = True
+        if self.mirror:
+            data["mirror"] = True
         return data
 
 

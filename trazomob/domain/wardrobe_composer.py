@@ -56,13 +56,15 @@ def _zone_from_form(form: dict[str, Any]) -> ZoneSpec | None:
     if kind == "empty":
         return None
     count = max(0, _as_int(form.get("count"), 0))
+    led = bool(form.get("led"))
+    mirror = bool(form.get("mirror"))
     if kind == "drawers":
-        return ZoneSpec("drawers", drawers=count or 1)
+        return ZoneSpec("drawers", drawers=count or 1, led=led, mirror=mirror)
     if kind == "hanging":
-        return ZoneSpec("hanging")
+        return ZoneSpec("hanging", led=led, mirror=mirror)
     if kind == "shoe":
-        return ZoneSpec("shoe", shelves=count or 1)
-    return ZoneSpec("shelves", shelves=count)
+        return ZoneSpec("shoe", shelves=count or 1, led=led, mirror=mirror)
+    return ZoneSpec("shelves", shelves=count, led=led, mirror=mirror)
 
 
 def _zones_from_bay_form(bay_form: dict[str, Any]) -> list[ZoneSpec]:
@@ -143,7 +145,12 @@ def _zone_to_form(zone: ZoneSpec) -> dict[str, Any]:
         count = int(zone.shelves)
     else:
         count = 0
-    return {"kind": kind, "count": count}
+    return {
+        "kind": kind,
+        "count": count,
+        "led": bool(zone.led),
+        "mirror": bool(zone.mirror),
+    }
 
 
 def spec_to_form(spec: WardrobeSpec) -> dict[str, Any]:

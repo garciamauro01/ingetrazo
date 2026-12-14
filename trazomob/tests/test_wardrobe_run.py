@@ -440,6 +440,45 @@ def test_composer_dialog_bulk_actions_copy_and_reset_bays(qapp):
     assert all(bay["width_mm"] == pytest.approx(0.0) for bay in bays)
 
 
+def test_composer_accessories_round_trip_into_the_model():
+    from trazomob.domain.wardrobe_composer import build_spec_from_form, spec_to_form
+
+    spec = build_spec_from_form({"width_mm": 2400, "bays": [{
+        "zones": [
+            {"kind": "hanging", "led": True, "mirror": True},
+            {"kind": "shelves", "count": 2},
+        ],
+    }]})
+    zone = spec.bays[0].interior[0]
+    assert zone.led is True
+    assert zone.mirror is True
+
+    form = spec_to_form(spec)
+    assert form["bays"][0]["zones"][0]["led"] is True
+    assert form["bays"][0]["zones"][0]["mirror"] is True
+
+
+def test_run_builds_led_and_mirror_accessories_per_zone():
+    spec = WardrobeSpec(
+        width_mm=2400.0,
+        height_mm=2400.0,
+        depth_mm=600.0,
+        bays=[BaySpec(interior=[ZoneSpec("hanging", led=True, mirror=True)],
+                      top_zone_mm=400.0)],
+        fronts="sliding",
+    )
+    mod = CabinetBuilder.build_module_group({
+        "tipo": "armario_continuo",
+        "largura": spec.width_mm,
+        "altura": spec.height_mm,
+        "profundidade": spec.depth_mm,
+        "wardrobe": spec.to_dict(),
+    })
+    names = [piece.name for piece in mod.children]
+    assert any("LED" in name for name in names)
+    assert any("Espelho" in name for name in names)
+
+
 def test_cutlist_counts_two_panels_for_an_own_boundary():
     """A bay that owns its side panel produces two separate cut pieces."""
     from core.scene import Scene
