@@ -306,3 +306,64 @@ def test_composer_dialog_prefills_an_existing_spec(qapp):
     assert data["template_of"] == "armario_continuo"
     assert len(data["wardrobe_spec"]["bays"]) == 3
 
+
+def test_cutlist_counts_one_vertical_panel_per_shared_junction():
+    """Acceptance: the cutlist has no duplicated side panels for shared bays."""
+    from core.scene import Scene
+
+    from trazomob.production.parts import extract_parts
+
+    spec = _spec()
+    mod = CabinetBuilder.build_module_group({
+        "tipo": "armario_continuo",
+        "largura": spec.width_mm,
+        "altura": spec.height_mm,
+        "profundidade": spec.depth_mm,
+        "wardrobe": spec.to_dict(),
+    })
+    scene = Scene()
+    scene.groups.append(mod)
+    scene.selection = {mod}
+
+    parts = extract_parts(scene, selected_only=True)
+    names = [part["nome"] for part in parts]
+
+    # 3 bays share 2 dividers + 2 outer cladding panels = 4 vertical panels.
+    vertices = [
+        name for name in names
+        if "Tamponamento Lateral" in name
+        or "Divisória Compartilhada" in name
+    ]
+    assert len(vertices) == 4
+    assert sum("Tamponamento Lateral" in name for name in vertices) == 2
+    assert sum("Divisória Compartilhada" in name for name in vertices) == 2
+
+    # Panels shared by the run are cut once, never once per bay.
+    assert len([n for n in names if "Base Inferior Contínua" in n]) == 1
+    assert len([n for n in names if "Topo Superior Contínuo" in n]) == 1
+    assert len([n for n in names if "Divisória Maleiro" in n]) == 3
+
+
+def test_cutlist_counts_two_panels_for_an_own_boundary():
+    """A bay that owns its side panel produces two separate cut pieces."""
+    from core.scene import Scene
+
+    from trazomob.production.parts import extract_parts
+
+    spec = _spec(own_bay=1)
+    mod = CabinetBuilder.build_module_group({
+        "tipo": "armario_continuo",
+        "largura": spec.width_mm,
+        "altura": spec.height_mm,
+        "profundidade": spec.depth_mm,
+        "wardrobe": spec.to_dict(),
+    })
+    scene = Scene()
+    scene.groups.append(mod)
+    scene.selection = {mod}
+
+    names = [part["nome"] for part in extract_parts(scene, selected_only=True)]
+    assert sum("Divisória 1A" in name for name in names) == 1
+    assert sum("Divisória 1B" in name for name in names) == 1
+    assert not any("Divisória Compartilhada" in name for name in names)
+
