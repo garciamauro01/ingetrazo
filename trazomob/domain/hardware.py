@@ -99,6 +99,11 @@ HARDWARE_CATALOG: dict[str, dict[str, Any]] = {
         "nome": "Kit Porta-Tempero Aramado Telescópico",
         "preco": 140.00,
     },
+    "tubo_cabideiro": {
+        "tipo": "outro",
+        "nome": "Tubo Cabideiro / Varão Cromado",
+        "preco": 24.00,
+    },
 }
 
 # Maps handle type saved in parameters to the catalog key.
@@ -139,7 +144,7 @@ class HardwareItem:
         return d
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "HardwareItem":
+    def from_dict(cls, data: dict[str, Any]) -> HardwareItem:
         return cls(
             key=str(data.get("key", "")),
             tipo=str(data.get("tipo", "outro")),
@@ -180,6 +185,17 @@ def infer_module_hardware(params: dict[str, Any]) -> list[HardwareItem]:
     """
     params = params or {}
     hw: list[HardwareItem] = []
+
+    tipo = str(params.get("tipo", "") or "").lower()
+    if tipo == "armario_continuo":
+        stored = params.get("wardrobe") or params.get("wardrobe_spec")
+        if isinstance(stored, dict) and stored.get("bays"):
+            # Stacked zones cannot be described by the flat keys below, so the
+            # run has its own per-bay/per-zone inference.
+            from .wardrobe import WardrobeSpec
+            from .wardrobe_machining import wardrobe_hardware
+
+            return wardrobe_hardware(WardrobeSpec.from_dict(stored))
 
     num_portas = int(params.get("num_portas", 0) or 0)
     tipo = str(params.get("tipo", "") or "").lower()
