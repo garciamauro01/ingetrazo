@@ -124,6 +124,25 @@ class SidebarWardrobeMixin:
                 "✨ " + tr("Armário maleiro convertido em armário contínuo.")
             )
 
+    def apply_run_spec(self, spec: WardrobeSpec) -> bool:
+        """Rebuilds the selected run wardrobe from *spec* in one Undo step.
+
+        Shared by the composer, the legacy conversion and the 3D divider drag:
+        the spec is stored on the module, the sidebar widgets are synced (the
+        apply path reads them) and the regular ``_apply_changes_to_selected``
+        rebuild runs inside a single history command.
+        """
+        mod = self._active_selected_module()
+        if mod is None:
+            return False
+        set_wardrobe_data(mod, spec)
+        self._sync_run_form_dimensions(spec)
+        self._apply_changes_to_selected()
+        rebuilt = getattr(self, "_selected_module", None)
+        if rebuilt is not None and hasattr(self, "load_module"):
+            self.load_module(rebuilt)
+        return True
+
     def _edit_wardrobe_bays(self) -> None:
         """Opens the composer for the selected run wardrobe and applies it."""
         mod = self._active_selected_module()
@@ -141,6 +160,4 @@ class SidebarWardrobeMixin:
 
         # The spec is the source of truth; the rebuild normalizes the
         # dimensions from the sidebar widgets (already synced below).
-        set_wardrobe_data(mod, spec)
-        self._sync_run_form_dimensions(spec)
-        self._apply_changes_to_selected()
+        self.apply_run_spec(spec)

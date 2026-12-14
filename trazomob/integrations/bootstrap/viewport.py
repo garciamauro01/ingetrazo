@@ -36,6 +36,20 @@ def wire_viewport(ctx: BootstrapContext, vp) -> None:
         vp._trazomob_drag_filter = drag_f
     drag_f.snap_enabled = bool(ctx.snap_enabled)
 
+    divider_f = getattr(vp, "_trazomob_divider_drag", None)
+    if divider_f is None:
+        from ...interaction.divider_drag import DividerDragController
+
+        panel = ctx.sidebar_panel
+
+        def _commit_divider_spec(spec, panel=panel) -> None:
+            apply_spec = getattr(panel, "apply_run_spec", None)
+            if callable(apply_spec):
+                apply_spec(spec)
+
+        divider_f = DividerDragController(vp, commit=_commit_divider_spec)
+        vp._trazomob_divider_drag = divider_f
+
     from ...wall.selection import WallSelectionManager
 
     WallSelectionManager.get_instance(vp, ctx.sidebar_panel).install_overlay()
@@ -134,6 +148,9 @@ def setup_document_sync(ctx: BootstrapContext) -> None:
                         drag_f = getattr(tracked_vp, "_trazomob_drag_filter", None)
                         if drag_f is not None and hasattr(drag_f, "cleanup"):
                             drag_f.cleanup()
+                        divider_f = getattr(tracked_vp, "_trazomob_divider_drag", None)
+                        if divider_f is not None and hasattr(divider_f, "cleanup"):
+                            divider_f.cleanup()
                         continue
                     surviving.append(tracked_vp)
                 except RuntimeError:
