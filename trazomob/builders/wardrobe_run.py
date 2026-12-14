@@ -20,11 +20,7 @@ from typing import Any
 from core.group import Group
 
 from ..domain.wardrobe import WardrobeSpec
-from ..domain.wardrobe_rules import (
-    auto_door_count,
-    resolve_bay_widths,
-    resolve_shared_panels,
-)
+from ..domain.wardrobe_rules import auto_door_count
 from ..domain.wardrobe_templates import MAX_BOARD_LENGTH_MM
 from .cabinet_caixa import CaixaMixin
 from .chapa_spec import ModuloMaterialContext
@@ -43,60 +39,27 @@ def _as_spec(spec: Any) -> WardrobeSpec:
     raise TypeError(f"Unsupported wardrobe spec: {type(spec)!r}")
 
 
-def _boundary_gaps(roles: dict[str, str], thickness: float) -> list[float]:
-    """Space consumed by each internal boundary, in metres."""
-    gaps: list[float] = []
-    index = 0
-    while f"divider_{index}" in roles:
-        role = roles[f"divider_{index}"]
-        if role == "shared":
-            gaps.append(thickness)
-        elif role == "own":
-            gaps.append(thickness * 2.0)
-        else:
-            gaps.append(0.0)
-        index += 1
-    return gaps
-
-
 def wardrobe_run_layout(spec: Any, divider_mm: float | None = None) -> dict[str, Any]:
     """Pure layout of a run: widths, boundaries and bay origins (metres).
 
     Exposed separately from the 3D builder so tests and the future composer can
     validate the composition without creating meshes. ``divider_mm`` is the
     carcass thickness used for internal shared panels; it defaults to the
-    cladding thickness.
+    cladding thickness. The millimetre maths lives in
+    :func:`domain.wardrobe_rules.run_layout_mm` and is shared with the divider
+    drag handles.
     """
-    wardrobe = _as_spec(spec)
-    total = max(0.0, float(wardrobe.width_mm) / 1000.0)
-    e_tamp = max(0.0, float(wardrobe.side_panel_mm) / 1000.0)
-    divider = (
-        float(wardrobe.side_panel_mm) if divider_mm is None else float(divider_mm)
-    )
-    e = max(0.0, divider / 1000.0)
-    usable = max(0.0, total - 2.0 * e_tamp)
+    from ..domain.wardrobe_rules import run_layout_mm
 
-    roles = resolve_shared_panels(wardrobe.bays)
-    gaps = _boundary_gaps(roles, e)
-    available = max(0.0, usable - sum(gaps))
-    widths = resolve_bay_widths(available, wardrobe.bays, gap_mm=0.0)
-
-    origins: list[float] = []
-    cursor = e_tamp
-    for index, width in enumerate(widths):
-        origins.append(cursor)
-        cursor += width
-        if index < len(gaps):
-            cursor += gaps[index]
-
+    layout = run_layout_mm(_as_spec(spec), divider_mm)
     return {
-        "usable": usable,
-        "x_start": e_tamp,
-        "widths": widths,
-        "gaps": gaps,
-        "origins": origins,
-        "roles": roles,
-        "total": total,
+        "usable": layout["usable"] / 1000.0,
+        "x_start": layout["x_start"] / 1000.0,
+        "widths": [value / 1000.0 for value in layout["widths"]],
+        "gaps": [value / 1000.0 for value in layout["gaps"]],
+        "origins": [value / 1000.0 for value in layout["origins"]],
+        "roles": layout["roles"],
+        "total": layout["total"] / 1000.0,
     }
 
 

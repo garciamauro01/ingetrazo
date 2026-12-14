@@ -194,6 +194,69 @@ def resolve_shared_panels(bays: list[Any]) -> dict[str, str]:
     return roles
 
 
+def run_layout_mm(spec: Any, divider_mm: float | None = None) -> dict[str, Any]:
+    """Pure millimetre layout of a continuous run.
+
+    ``widths`` are the clear bay widths, ``gaps`` the space each internal
+    boundary consumes, ``origins`` the left edge of every bay and
+    ``boundaries`` the centre of every internal divider, all measured from the
+    left outer edge of the run. The builder works in metres and simply scales
+    this result; keeping the maths here lets the 3D handle and the cutlist share
+    one source of truth.
+    """
+    total = max(0.0, float(getattr(spec, "width_mm", 0.0) or 0.0))
+    side = max(0.0, float(getattr(spec, "side_panel_mm", 0.0) or 0.0))
+    layer = side if divider_mm is None else max(0.0, float(divider_mm))
+    bays = list(getattr(spec, "bays", []) or [])
+    if not bays:
+        return {
+            "total": total, "side": side, "usable": 0.0, "x_start": side,
+            "widths": [], "gaps": [], "origins": [], "boundaries": [],
+            "roles": {},
+        }
+
+    usable = max(0.0, total - 2.0 * side)
+    roles = resolve_shared_panels(bays)
+    gaps: list[float] = []
+    index = 0
+    while f"divider_{index}" in roles:
+        role = roles[f"divider_{index}"]
+        if role == "shared":
+            gaps.append(layer)
+        elif role == "own":
+            gaps.append(layer * 2.0)
+        else:
+            gaps.append(0.0)
+        index += 1
+
+    available = max(0.0, usable - sum(gaps))
+    widths = resolve_bay_widths(available, bays, gap_mm=0.0)
+
+    origins: list[float] = []
+    cursor = side
+    for position, width in enumerate(widths):
+        origins.append(cursor)
+        cursor += width
+        if position < len(gaps):
+            cursor += gaps[position]
+
+    boundaries = [
+        origins[position] + widths[position] + gaps[position] * 0.5
+        for position in range(len(gaps))
+    ]
+    return {
+        "total": total,
+        "side": side,
+        "usable": usable,
+        "x_start": side,
+        "widths": widths,
+        "gaps": gaps,
+        "origins": origins,
+        "boundaries": boundaries,
+        "roles": roles,
+    }
+
+
 def infer_hardware(spec: Any) -> list[dict[str, Any]]:
     """Hardware items implied by a wardrobe spec.
 
