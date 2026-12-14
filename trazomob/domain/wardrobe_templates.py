@@ -378,7 +378,8 @@ def _run_spec(
     }
 
 
-def _run_zone(kind: str, count: int = 0) -> dict[str, Any]:
+def _run_zone(kind: str, count: int = 0, *, led: bool = False,
+              mirror: bool = False) -> dict[str, Any]:
     return {
         "kind": kind,
         "height_mm": None,
@@ -386,17 +387,19 @@ def _run_zone(kind: str, count: int = 0) -> dict[str, Any]:
         "drawers": count if kind == "drawers" else 0,
         "hanging": "single",
         "rod_offset_mm": 60.0,
+        "led": bool(led),
+        "mirror": bool(mirror),
     }
 
 
-def _run_bay(*zones: dict[str, Any]) -> dict[str, Any]:
+def _run_bay(*zones: dict[str, Any], side_panel: str = "auto") -> dict[str, Any]:
     return {
         "width_mm": None,
         "weight": 1.0,
         "interior": list(zones),
         "top_zone_mm": 400.0,
         "front": "none",
-        "side_panel": "auto",
+        "side_panel": side_panel,
     }
 
 
@@ -433,6 +436,60 @@ def wardrobe_run_templates() -> list[dict[str, Any]]:
             [
                 _run_bay(_run_zone("hanging")),
                 _run_bay(_run_zone("shelves", 4)),
+                _run_bay(_run_zone("hanging")),
+            ],
+        ),
+        (
+            "composicao_run_closet_3zonas_3000",
+            "✨ Armário Contínuo 3,00 m (Zonas Mistas)",
+            "Três vãos com zonas empilhadas: gavetas sob cabideiro, "
+            + "prateleiras e um vão misto de cabideiro com prateleiras.",
+            3000,
+            2500,
+            600,
+            [
+                _run_bay(_run_zone("drawers", 3), _run_zone("hanging")),
+                _run_bay(_run_zone("shelves", 5)),
+                _run_bay(_run_zone("hanging"), _run_zone("shelves", 3)),
+            ],
+        ),
+        (
+            "composicao_run_espelho_led_2400",
+            "✨ Armário Contínuo 2,40 m (Espelho + LED)",
+            "Composição de closet com espelho no vão central e iluminação "
+            + "LED sob as prateleiras.",
+            2400,
+            2400,
+            550,
+            [
+                _run_bay(_run_zone("hanging", mirror=True)),
+                _run_bay(_run_zone("shelves", 4, led=True)),
+                _run_bay(_run_zone("drawers", 3)),
+            ],
+        ),
+        (
+            "composicao_run_divisorias_proprias_2700",
+            "✨ Armário Contínuo 2,70 m (Divisórias Próprias)",
+            "Cada vão tem laterais próprias: útil para módulos que serão "
+            + "transportados e montados separadamente.",
+            2700,
+            2450,
+            600,
+            [
+                _run_bay(_run_zone("hanging"), side_panel="own"),
+                _run_bay(_run_zone("shelves", 4), side_panel="own"),
+                _run_bay(_run_zone("drawers", 3), side_panel="own"),
+            ],
+        ),
+        (
+            "composicao_run_torre_gavetas_1800",
+            "✨ Armário Contínuo 1,80 m (Torre de Gavetas)",
+            "Dois vãos: torre de gavetas e cabideiro com maleiro.",
+            1800,
+            2400,
+            600,
+            [
+                _run_bay(_run_zone("drawers", 5)),
                 _run_bay(_run_zone("hanging")),
             ],
         ),

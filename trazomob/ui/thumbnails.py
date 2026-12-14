@@ -18,8 +18,16 @@ _THUMBNAIL_CACHE: dict[str, QIcon] = {}
 
 def get_module_thumbnail(module_id: str) -> QIcon:
     """Gera uma miniatura isométrica vetorial de alta definição para o módulo."""
-    # Composition templates inherit the thumbnail of the module they configure.
+    # Continuous wardrobe compositions have a real front-elevation thumbnail
+    # derived from their ``WardrobeSpec``; legacy compositions fall back to the
+    # maleiro illustration.
     if str(module_id).startswith("composicao_"):
+        from .composition_thumbnails import get_composition_thumbnail
+
+        custom = get_composition_thumbnail(module_id)
+        if custom is not None:
+            _THUMBNAIL_CACHE[module_id] = custom
+            return custom
         module_id = "armario_maleiro_tamponado"
     if module_id in _THUMBNAIL_CACHE:
         return _THUMBNAIL_CACHE[module_id]
