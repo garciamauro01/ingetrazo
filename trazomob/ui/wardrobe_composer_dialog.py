@@ -2,10 +2,11 @@
 # Copyright (C) 2026 Marco Sumari Tellez and IngeTrazo contributors and Pair Programmer.
 """Composer dialog for continuous wardrobes (Fase 1).
 
-Collects the run dimensions, the number of bays and the content of each bay,
-then exposes a ``WardrobeSpec`` / module dictionary ready to be inserted. The
-actual geometry is produced by ``armario_continuo`` (see
-``builders.wardrobe_run``); this dialog never builds meshes itself.
+Collects the run dimensions, the bays (width, weight and side-panel policy) and
+the stacked zones of every bay, then exposes a ``WardrobeSpec`` / module
+dictionary ready to be inserted. The actual geometry is produced by
+``armario_continuo`` (see ``builders.wardrobe_run``); this dialog never builds
+meshes itself.
 """
 from __future__ import annotations
 
@@ -16,10 +17,13 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFormLayout,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
     QMessageBox,
+    QPushButton,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
@@ -43,15 +47,23 @@ _CONTENT_LABELS = (
     ("empty", "Vazio"),
 )
 
+_SIDE_PANEL_LABELS = (
+    ("auto", "Automática"),
+    ("shared", "Compartilhada"),
+    ("own", "Própria"),
+    ("none", "Sem lateral"),
+)
+
 
 class WardrobeComposerDialog(QDialog):
-    """Small form that produces a continuous wardrobe spec."""
+    """Form that produces a continuous wardrobe spec with multi-zone bays."""
 
     def __init__(self, parent=None, spec: WardrobeSpec | None = None):
         super().__init__(parent)
         self.setWindowTitle(tr("Construtor de Armário Contínuo"))
-        self.setMinimumWidth(640)
-        self._rows: list[dict[str, Any]] = []
+        self.setMinimumWidth(760)
+        self._bay_rows: list[dict[str, Any]] = []
+        self._zone_rows: list[dict[str, Any]] = []
         self._spec: WardrobeSpec | None = None
 
         layout = QVBoxLayout(self)
@@ -82,15 +94,38 @@ class WardrobeComposerDialog(QDialog):
         form.addRow(tr("Frentes:"), self.cb_fronts)
         layout.addLayout(form)
 
-        self.table = QTableWidget(0, 3, self)
+        layout.addWidget(QLabel(tr("Vãos (largura 0 = automática):")))
+        self.table = QTableWidget(0, 4, self)
         self.table.setHorizontalHeaderLabels(
-            [tr("Vão"), tr("Conteúdo:"), tr("Quantidade:")])
+            [tr("Vão"), tr("Largura (mm):"), tr("Peso:"), tr("Lateral:")])
         self.table.verticalHeader().setVisible(False)
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.Stretch)
         header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(3, QHeaderView.Stretch)
         layout.addWidget(self.table, stretch=1)
+
+        layout.addWidget(QLabel(tr("Zonas (de baixo para cima):")))
+        self.table_zones = QTableWidget(0, 3, self)
+        self.table_zones.setHorizontalHeaderLabels(
+            [tr("Vão"), tr("Conteúdo:"), tr("Quantidade:")])
+        self.table_zones.verticalHeader().setVisible(False)
+        header_z = self.table_zones.horizontalHeader()
+        header_z.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        header_z.setSectionResizeMode(1, QHeaderView.Stretch)
+        header_z.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        layout.addWidget(self.table_zones, stretch=1)
+
+        zone_buttons = QHBoxLayout()
+        self.btn_add_zone = QPushButton(tr("Adicionar zona"))
+        self.btn_remove_zone = QPushButton(tr("Remover zona"))
+        self.btn_add_zone.clicked.connect(self._add_zone)
+        self.btn_remove_zone.clicked.connect(self._remove_zone)
+        zone_buttons.addWidget(self.btn_add_zone)
+        zone_buttons.addWidget(self.btn_remove_zone)
+        zone_buttons.addStretch(1)
+        layout.addLayout(zone_buttons)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.Ok | QDialogButtonBox.Cancel, parent=self)
@@ -103,11 +138,12 @@ class WardrobeComposerDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
-        self.sp_bays.valueChanged.connect(self._rebuild_rows)
+        self.sp_bays.valueChanged.connect(
+            lambda count: self._rebuild_bays(count))
         if spec is not None:
             self._load_spec(spec)
         else:
-            self._rebuild_rows(self.sp_bays.value())
+            self._rebuild_bays(self.sp_bays.value())
 
     def _load_spec(self, spec: WardrobeSpec) -> None:
         """Prefills the form with an existing spec (sidebar/dialog reuse)."""
@@ -122,7 +158,7 @@ class WardrobeComposerDialog(QDialog):
         self.sp_bays.blockSignals(True)
         self.sp_bays.setValue(int(form["bay_count"]))
         self.sp_bays.blockSignals(False)
-        self._rebuild_rows(int(form["bay_count"]), source=form["bays"])
+        self._rebuild_bays(int(form["bay_count"]), source=form["bays"])
 
     def _spin(self, minimum: int, maximum: int, value: int,
               step: int, tooltip: str) -> QSpinBox:
@@ -133,50 +169,142 @@ class WardrobeComposerDialog(QDialog):
         spin.setToolTip(tooltip)
         return spin
 
-    def _current_rows(self) -> list[dict[str, Any]]:
-        state: list[dict[str, Any]] = []
-        for row in self._rows:
-            state.append({
-                "kind": row["combo"].currentData(),
-                "count": int(row["spin"].value()),
-            })
-        return state
-
-    def _rebuild_rows(self, count: int, source: list[dict[str, Any]] | None = None) -> None:
-        previous = list(source) if source is not None else self._current_rows()
+    def _rebuild_bays(self, count: int, source: list[dict[str, Any]] | None = None) -> None:
+        previous = list(source) if source is not None else self._current_bays()
         total = max(1, int(count))
         defaults = default_bay_forms(total)
         self.table.setRowCount(total)
-        self._rows = []
+        self._bay_rows = []
 
         for index in range(total):
-            source = previous[index] if index < len(previous) else defaults[index]
+            data = previous[index] if index < len(previous) else defaults[index]
 
             item = QTableWidgetItem(str(index + 1))
             item.setFlags(item.flags() & ~Qt.ItemIsEditable)
             self.table.setItem(index, 0, item)
 
-            combo = QComboBox(self.table)
-            for kind, label in _CONTENT_LABELS:
-                combo.addItem(tr(label), kind)
-            position = combo.findData(source.get("kind"))
-            combo.setCurrentIndex(max(position, 0))
-            self.table.setCellWidget(index, 1, combo)
+            width = QSpinBox(self.table)
+            width.setRange(0, 8000)
+            width.setSingleStep(10)
+            width.setSpecialValueText(tr("Auto"))
+            width.setValue(max(0, round(float(data.get("width_mm") or 0.0))))
+            self.table.setCellWidget(index, 1, width)
 
-            spin = QSpinBox(self.table)
-            spin.setRange(0, 20)
-            spin.setValue(max(0, int(source.get("count", 0))))
-            self.table.setCellWidget(index, 2, spin)
+            weight = QDoubleSpinBox(self.table)
+            weight.setRange(0.1, 50.0)
+            weight.setSingleStep(0.1)
+            weight.setDecimals(1)
+            weight.setValue(max(0.1, float(data.get("weight") or 1.0)))
+            self.table.setCellWidget(index, 2, weight)
 
-            row = {"combo": combo, "spin": spin}
-            combo.currentIndexChanged.connect(
-                lambda _idx, r=row: self._sync_count_state(r))
-            self._rows.append(row)
-            self._sync_count_state(row)
+            side = QComboBox(self.table)
+            for kind, label in _SIDE_PANEL_LABELS:
+                side.addItem(tr(label), kind)
+            position = side.findData(data.get("side_panel") or "auto")
+            side.setCurrentIndex(max(position, 0))
+            self.table.setCellWidget(index, 3, side)
+
+            self._bay_rows.append({
+                "width": width, "weight": weight, "side": side,
+            })
+
+        zones: list[dict[str, Any]] = []
+        per_bay = [0] * total
+        for index, data in enumerate(previous[:total]):
+            raw = data.get("zones")
+            if isinstance(raw, list) and raw:
+                for zone in raw:
+                    if isinstance(zone, dict):
+                        zones.append({"bay": index, **zone})
+                        per_bay[index] += 1
+            elif data.get("kind") and data.get("kind") != "empty":
+                zones.append({"bay": index, "kind": data.get("kind"),
+                              "count": data.get("count", 0)})
+                per_bay[index] += 1
+        for index in range(total):
+            if per_bay[index] == 0:
+                zones.append({"bay": index, **defaults[index]})
+        self._rebuild_zones(total, zones)
+
+    def _rebuild_zones(self, bay_count: int, zones: list[dict[str, Any]]) -> None:
+        self.table_zones.setRowCount(0)
+        self._zone_rows = []
+        for zone in zones:
+            self._append_zone_row(bay_count, zone)
+
+    def _append_zone_row(self, bay_count: int, zone: dict[str, Any]) -> None:
+        index = self.table_zones.rowCount()
+        self.table_zones.insertRow(index)
+
+        bay = QComboBox(self.table_zones)
+        for number in range(1, max(1, bay_count) + 1):
+            bay.addItem(str(number), number - 1)
+        position = bay.findData(int(zone.get("bay", 0) or 0))
+        bay.setCurrentIndex(max(position, 0))
+        self.table_zones.setCellWidget(index, 0, bay)
+
+        combo = QComboBox(self.table_zones)
+        for kind, label in _CONTENT_LABELS:
+            combo.addItem(tr(label), kind)
+        position = combo.findData(zone.get("kind"))
+        combo.setCurrentIndex(max(position, 0))
+        self.table_zones.setCellWidget(index, 1, combo)
+
+        spin = QSpinBox(self.table_zones)
+        spin.setRange(0, 20)
+        spin.setValue(max(0, int(zone.get("count", 0) or 0)))
+        self.table_zones.setCellWidget(index, 2, spin)
+
+        row = {"bay": bay, "combo": combo, "spin": spin}
+        combo.currentIndexChanged.connect(
+            lambda _idx, r=row: self._sync_count_state(r))
+        self._zone_rows.append(row)
+        self._sync_count_state(row)
+
+    def _add_zone(self) -> None:
+        bay_count = max(1, int(self.sp_bays.value()))
+        current = self.table_zones.currentRow()
+        bay = 0
+        if 0 <= current < len(self._zone_rows):
+            bay = int(self._zone_rows[current]["bay"].currentData() or 0)
+        self._append_zone_row(bay_count, {"bay": bay, "kind": "shelves", "count": 4})
+
+    def _remove_zone(self) -> None:
+        row = self.table_zones.currentRow()
+        if row < 0 or row >= len(self._zone_rows):
+            row = len(self._zone_rows) - 1
+        if row < 0:
+            return
+        self.table_zones.removeRow(row)
+        self._zone_rows.pop(row)
 
     def _sync_count_state(self, row: dict[str, Any]) -> None:
         kind = row["combo"].currentData()
         row["spin"].setEnabled(kind in ("shelves", "drawers", "shoe"))
+
+    def _current_bays(self) -> list[dict[str, Any]]:
+        bays: list[dict[str, Any]] = []
+        for index, row in enumerate(self._bay_rows):
+            bays.append({
+                "width_mm": float(row["width"].value()),
+                "weight": float(row["weight"].value()),
+                "side_panel": row["side"].currentData() or "auto",
+                "zones": [],
+                "kind": "empty",
+                "count": 0,
+            })
+        for zone in self._zone_rows:
+            bay_index = int(zone["bay"].currentData() or 0)
+            if 0 <= bay_index < len(bays):
+                bays[bay_index]["zones"].append({
+                    "kind": zone["combo"].currentData(),
+                    "count": int(zone["spin"].value()),
+                })
+        for bay in bays:
+            if bay["zones"]:
+                bay["kind"] = bay["zones"][0]["kind"]
+                bay["count"] = bay["zones"][0]["count"]
+        return bays
 
     def form_data(self) -> dict[str, Any]:
         return {
@@ -187,7 +315,7 @@ class WardrobeComposerDialog(QDialog):
             "top_zone_mm": self.sp_top.value(),
             "bay_count": self.sp_bays.value(),
             "fronts": self.cb_fronts.currentData(),
-            "bays": self._current_rows(),
+            "bays": self._current_bays(),
         }
 
     def _accept(self) -> None:

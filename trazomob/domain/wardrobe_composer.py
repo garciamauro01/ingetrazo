@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from .wardrobe import BaySpec, WardrobeSpec, ZoneSpec
+from .wardrobe_rules import SIDE_PANEL_KINDS
 
 #: Contents offered by the composer for each bay.
 CONTENT_KINDS = ("shelves", "drawers", "hanging", "shoe", "empty")
@@ -64,6 +65,31 @@ def _zone_from_form(form: dict[str, Any]) -> ZoneSpec | None:
     return ZoneSpec("shelves", shelves=count)
 
 
+def _zones_from_bay_form(bay_form: dict[str, Any]) -> list[ZoneSpec]:
+    """All zones of a bay, bottom-to-top.
+
+    Accepts the multi-zone ``zones`` list and the legacy single ``kind``/``count``
+    pair, so old forms and stored specs keep working.
+    """
+    raw_zones = bay_form.get("zones")
+    if isinstance(raw_zones, list):
+        zones: list[ZoneSpec] = []
+        for raw in raw_zones:
+            if not isinstance(raw, dict):
+                continue
+            zone = _zone_from_form(raw)
+            if zone is not None:
+                zones.append(zone)
+        return zones
+    zone = _zone_from_form(bay_form)
+    return [zone] if zone is not None else []
+
+
+def _bay_side_panel(value: Any) -> str:
+    side = str(value or "auto").strip().lower()
+    return side if side in SIDE_PANEL_KINDS else "auto"
+
+
 def build_spec_from_form(form: dict[str, Any]) -> WardrobeSpec:
     """Build a ``WardrobeSpec`` from the composer form values."""
     width = max(100.0, _as_float(form.get("width_mm"), 3200.0))
@@ -83,12 +109,14 @@ def build_spec_from_form(form: dict[str, Any]) -> WardrobeSpec:
     for bay_form in bay_forms:
         if not isinstance(bay_form, dict):
             continue
-        zone = _zone_from_form(bay_form)
+        bay_width = _as_float(bay_form.get("width_mm"), 0.0)
         bays.append(BaySpec(
-            interior=[zone] if zone is not None else [],
+            width_mm=bay_width if bay_width >= 50.0 else None,
+            weight=max(0.1, _as_float(bay_form.get("weight"), 1.0)),
+            interior=_zones_from_bay_form(bay_form),
             top_zone_mm=top_zone,
             front="none",
-            side_panel="auto",
+            side_panel=_bay_side_panel(bay_form.get("side_panel")),
         ))
     if not bays:
         bays = [BaySpec(top_zone_mm=top_zone, front="none")]
@@ -105,29 +133,40 @@ def build_spec_from_form(form: dict[str, Any]) -> WardrobeSpec:
     )
 
 
+def _zone_to_form(zone: ZoneSpec) -> dict[str, Any]:
+    kind = str(zone.kind or "shelves").strip().lower()
+    if kind not in CONTENT_KINDS:
+        kind = "shelves"
+    if kind == "drawers":
+        count = int(zone.drawers)
+    elif kind in ("shelves", "shoe"):
+        count = int(zone.shelves)
+    else:
+        count = 0
+    return {"kind": kind, "count": count}
+
+
 def spec_to_form(spec: WardrobeSpec) -> dict[str, Any]:
     """Composer form values that reproduce ``spec`` (inverse of the builder).
 
-    Only the first zone of each bay is represented: the composer offers one
-    content per bay, so reopening a hand-edited spec keeps the main content and
-    the remaining zones are lost on save (documented limitation of the shell).
+    Each bay carries every stacked zone plus its width, weight and side-panel
+    policy. The first zone is also mirrored into ``kind``/``count`` so older
+    callers keep reading the primary content.
     """
     bays: list[dict[str, Any]] = []
     for bay in spec.bays:
-        zone = bay.interior[0] if bay.interior else None
-        if zone is None:
-            bays.append({"kind": "empty", "count": 0})
-            continue
-        kind = str(zone.kind or "shelves")
-        if kind == "drawers":
-            count = int(zone.drawers)
-        elif kind in ("shelves", "shoe"):
-            count = int(zone.shelves)
-        else:
-            count = 0
-        bays.append({"kind": kind, "count": count})
+        zones = [_zone_to_form(zone) for zone in bay.interior]
+        primary = zones[0] if zones else {"kind": "empty", "count": 0}
+        bays.append({
+            **primary,
+            "zones": zones,
+            "width_mm": float(bay.width_mm) if bay.width_mm else 0.0,
+            "weight": float(bay.weight),
+            "side_panel": str(bay.side_panel or "auto"),
+        })
     if not bays:
-        bays = default_bay_forms(1)
+        bays = [{**default_bay_forms(1)[0], "zones": [], "width_mm": 0.0,
+                 "weight": 1.0, "side_panel": "auto"}]
     return {
         "name": spec.name,
         "width_mm": float(spec.width_mm),

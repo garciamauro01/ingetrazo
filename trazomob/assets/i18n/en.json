@@ -655,5 +655,16 @@
   "{n} vãos · {w:.0f} × {h:.0f} mm · {fronts}": "{n} bays · {w:.0f} × {h:.0f} mm · {fronts}",
   "Converter para Armário Contínuo": "Convert to Continuous Wardrobe",
   "Converte este armário maleiro em um armário contínuo editável no construtor de vãos. A ação pode ser desfeita com Ctrl+Z.": "Converts this maleiro wardrobe into a continuous wardrobe editable in the bay builder. The action can be undone with Ctrl+Z.",
-  "Armário maleiro convertido em armário contínuo.": "Maleiro wardrobe converted into a continuous wardrobe."
+  "Armário maleiro convertido em armário contínuo.": "Maleiro wardrobe converted into a continuous wardrobe.",
+  "Vãos (largura 0 = automática):": "Bays (width 0 = auto):",
+  "Peso:": "Weight:",
+  "Lateral:": "Side:",
+  "Automática": "Auto",
+  "Auto": "Auto",
+  "Compartilhada": "Shared",
+  "Própria": "Own",
+  "Sem lateral": "No side",
+  "Zonas (de baixo para cima):": "Zones (bottom to top):",
+  "Adicionar zona": "Add zone",
+  "Remover zona": "Remove zone"
 }

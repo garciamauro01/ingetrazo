@@ -655,5 +655,16 @@
   "{n} vãos · {w:.0f} × {h:.0f} mm · {fronts}": "{n} vanos · {w:.0f} × {h:.0f} mm · {fronts}",
   "Converter para Armário Contínuo": "Convertir en Armario Continuo",
   "Converte este armário maleiro em um armário contínuo editável no construtor de vãos. A ação pode ser desfeita com Ctrl+Z.": "Convierte este armario maleiro en un armario continuo editable en el constructor de vanos. La acción se puede deshacer con Ctrl+Z.",
-  "Armário maleiro convertido em armário contínuo.": "Armario maleiro convertido en armario continuo."
+  "Armário maleiro convertido em armário contínuo.": "Armario maleiro convertido en armario continuo.",
+  "Vãos (largura 0 = automática):": "Vanos (ancho 0 = automático):",
+  "Peso:": "Peso:",
+  "Lateral:": "Lateral:",
+  "Automática": "Automática",
+  "Auto": "Auto",
+  "Compartilhada": "Compartida",
+  "Própria": "Propia",
+  "Sem lateral": "Sin lateral",
+  "Zonas (de baixo para cima):": "Zonas (de abajo hacia arriba):",
+  "Adicionar zona": "Añadir zona",
+  "Remover zona": "Quitar zona"
 }
