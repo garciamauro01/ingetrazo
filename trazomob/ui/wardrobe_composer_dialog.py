@@ -120,10 +120,16 @@ class WardrobeComposerDialog(QDialog):
         zone_buttons = QHBoxLayout()
         self.btn_add_zone = QPushButton(tr("Adicionar zona"))
         self.btn_remove_zone = QPushButton(tr("Remover zona"))
+        self.btn_apply_all_bays = QPushButton(tr("Aplicar vão 1 a todos"))
+        self.btn_equal_widths = QPushButton(tr("Larguras iguais"))
         self.btn_add_zone.clicked.connect(self._add_zone)
         self.btn_remove_zone.clicked.connect(self._remove_zone)
+        self.btn_apply_all_bays.clicked.connect(self._apply_first_bay_to_all)
+        self.btn_equal_widths.clicked.connect(self._reset_widths)
         zone_buttons.addWidget(self.btn_add_zone)
         zone_buttons.addWidget(self.btn_remove_zone)
+        zone_buttons.addWidget(self.btn_apply_all_bays)
+        zone_buttons.addWidget(self.btn_equal_widths)
         zone_buttons.addStretch(1)
         layout.addLayout(zone_buttons)
 
@@ -277,6 +283,31 @@ class WardrobeComposerDialog(QDialog):
             return
         self.table_zones.removeRow(row)
         self._zone_rows.pop(row)
+
+    def _apply_first_bay_to_all(self) -> None:
+        """Copies the first bay's attributes and zones to every other bay."""
+        bays = self._current_bays()
+        if not bays:
+            return
+        base = bays[0]
+        source = [
+            {
+                "width_mm": base["width_mm"],
+                "weight": base["weight"],
+                "side_panel": base["side_panel"],
+                "zones": [dict(zone) for zone in base["zones"]],
+                "kind": base["kind"],
+                "count": base["count"],
+            }
+            for _ in bays
+        ]
+        count = max(1, int(self.sp_bays.value()))
+        self._rebuild_bays(count, source=source)
+
+    def _reset_widths(self) -> None:
+        """Returns every bay width to automatic (equal distribution)."""
+        for row in self._bay_rows:
+            row["width"].setValue(0)
 
     def _sync_count_state(self, row: dict[str, Any]) -> None:
         kind = row["combo"].currentData()

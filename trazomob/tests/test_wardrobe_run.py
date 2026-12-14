@@ -415,6 +415,31 @@ def test_composer_dialog_edits_every_zone_of_a_bay(qapp):
     assert bays[0]["side_panel"] == "own"
 
 
+def test_composer_dialog_bulk_actions_copy_and_reset_bays(qapp):
+    from trazomob.domain.wardrobe import BaySpec, WardrobeSpec, ZoneSpec
+    from trazomob.ui.wardrobe_composer_dialog import WardrobeComposerDialog
+
+    spec = WardrobeSpec(
+        width_mm=3000.0,
+        bays=[
+            BaySpec(interior=[ZoneSpec("hanging")], width_mm=900.0, side_panel="own"),
+            BaySpec(interior=[ZoneSpec("shelves", shelves=5)]),
+            BaySpec(interior=[ZoneSpec("drawers", drawers=2)]),
+        ],
+        fronts="sliding",
+    )
+    dialog = WardrobeComposerDialog(spec=spec)
+    dialog._apply_first_bay_to_all()
+    bays = dialog._current_bays()
+    assert all(bay["width_mm"] == pytest.approx(900.0) for bay in bays)
+    assert all(bay["side_panel"] == "own" for bay in bays)
+    assert all([z["kind"] for z in bay["zones"]] == ["hanging"] for bay in bays)
+
+    dialog._reset_widths()
+    bays = dialog._current_bays()
+    assert all(bay["width_mm"] == pytest.approx(0.0) for bay in bays)
+
+
 def test_cutlist_counts_two_panels_for_an_own_boundary():
     """A bay that owns its side panel produces two separate cut pieces."""
     from core.scene import Scene
