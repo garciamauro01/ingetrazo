@@ -404,93 +404,25 @@ def _run_bay(*zones: dict[str, Any], side_panel: str = "auto") -> dict[str, Any]
 
 
 def wardrobe_run_templates() -> list[dict[str, Any]]:
-    """Composition cards built by the continuous ``armario_continuo`` builder.
+    """Ready-made continuous wardrobes (B1) pre-configured with a ``WardrobeSpec``.
 
-    They share the wardrobe category with the legacy templates but carry a full
-    ``wardrobe_spec``; the insert path resolves ``template_of`` to the new
-    builder, so bays share one divider per junction.
+    The catalog exposes a single empty starter: the user places it, then fills
+    each bay with the needed zones (shelves, drawers, hanging, shoe) in the
+    composer or by dragging the dividers in 3D.
     """
     specs = [
         (
-            "composicao_run_closet_casal_3200",
-            "✨ Armário Contínuo 3,20 m (3 Vãos)",
-            "Armário contínuo do novo construtor: 3 vãos com maleiro, "
-            + "divisórias compartilhadas e portas de correr.",
-            3200,
-            2450,
-            600,
-            [
-                _run_bay(_run_zone("hanging")),
-                _run_bay(_run_zone("shelves", 4)),
-                _run_bay(_run_zone("drawers", 4)),
-            ],
-        ),
-        (
-            "composicao_run_roupeiro_2400",
-            "✨ Armário Contínuo 2,40 m (3 Vãos)",
-            "Roupeiro contínuo com 3 vãos, cabideiro, prateleiras e gavetas, "
-            + "usando divisórias compartilhadas.",
+            "composicao_run_vazio",
+            "Armario Continuo (vazio)",
+            "Comeca vazio: defina a largura e adicione os vaos e o conteudo "
+            + "(prateleiras, gavetas, cabideiro, sapateira) no construtor.",
             2400,
             2400,
             600,
             [
-                _run_bay(_run_zone("hanging")),
-                _run_bay(_run_zone("shelves", 4)),
-                _run_bay(_run_zone("hanging")),
-            ],
-        ),
-        (
-            "composicao_run_closet_3zonas_3000",
-            "✨ Armário Contínuo 3,00 m (Zonas Mistas)",
-            "Três vãos com zonas empilhadas: gavetas sob cabideiro, "
-            + "prateleiras e um vão misto de cabideiro com prateleiras.",
-            3000,
-            2500,
-            600,
-            [
-                _run_bay(_run_zone("drawers", 3), _run_zone("hanging")),
-                _run_bay(_run_zone("shelves", 5)),
-                _run_bay(_run_zone("hanging"), _run_zone("shelves", 3)),
-            ],
-        ),
-        (
-            "composicao_run_espelho_led_2400",
-            "✨ Armário Contínuo 2,40 m (Espelho + LED)",
-            "Composição de closet com espelho no vão central e iluminação "
-            + "LED sob as prateleiras.",
-            2400,
-            2400,
-            550,
-            [
-                _run_bay(_run_zone("hanging", mirror=True)),
-                _run_bay(_run_zone("shelves", 4, led=True)),
-                _run_bay(_run_zone("drawers", 3)),
-            ],
-        ),
-        (
-            "composicao_run_divisorias_proprias_2700",
-            "✨ Armário Contínuo 2,70 m (Divisórias Próprias)",
-            "Cada vão tem laterais próprias: útil para módulos que serão "
-            + "transportados e montados separadamente.",
-            2700,
-            2450,
-            600,
-            [
-                _run_bay(_run_zone("hanging"), side_panel="own"),
-                _run_bay(_run_zone("shelves", 4), side_panel="own"),
-                _run_bay(_run_zone("drawers", 3), side_panel="own"),
-            ],
-        ),
-        (
-            "composicao_run_torre_gavetas_1800",
-            "✨ Armário Contínuo 1,80 m (Torre de Gavetas)",
-            "Dois vãos: torre de gavetas e cabideiro com maleiro.",
-            1800,
-            2400,
-            600,
-            [
-                _run_bay(_run_zone("drawers", 5)),
-                _run_bay(_run_zone("hanging")),
+                _run_bay(_run_zone("empty")),
+                _run_bay(_run_zone("empty")),
+                _run_bay(_run_zone("empty")),
             ],
         ),
     ]
@@ -520,12 +452,11 @@ def wardrobe_run_templates() -> list[dict[str, Any]]:
             "has_prateleiras": True,
             "has_fundo": True,
             "has_rodape": True,
+            "default_z": 0.0,
             "wardrobe": spec,
             "wardrobe_spec": spec,
-            "default_z": 0.0,
         })
     return cards
-
 
 def is_wardrobe_module(item: dict[str, Any] | None) -> bool:
     """Whether a catalog/user module describes a wardrobe (not a base cabinet)."""

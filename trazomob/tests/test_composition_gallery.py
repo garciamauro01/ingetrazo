@@ -34,14 +34,10 @@ def _run_cards() -> list[dict]:
     ]
 
 
-def test_catalog_lists_the_new_composition_presets():
+def test_catalog_lists_the_empty_run_starter():
     ids = {card["id"] for card in _run_cards()}
 
-    assert "composicao_run_closet_3zonas_3000" in ids
-    assert "composicao_run_espelho_led_2400" in ids
-    assert "composicao_run_divisorias_proprias_2700" in ids
-    assert "composicao_run_torre_gavetas_1800" in ids
-    assert len(ids) == len(_run_cards())
+    assert ids == {"composicao_run_vazio"}
 
 
 def test_every_run_card_has_a_valid_spec():
@@ -53,19 +49,12 @@ def test_every_run_card_has_a_valid_spec():
         assert spec.height_mm > 0.0
 
 
-def test_special_presets_carry_accessories_and_side_panels():
-    cards = {card["id"]: card for card in _run_cards()}
+def test_empty_starter_starts_with_empty_bays():
+    card = _run_cards()[0]
+    spec = WardrobeSpec.from_dict(card["wardrobe_spec"])
 
-    espelho = WardrobeSpec.from_dict(cards["composicao_run_espelho_led_2400"]["wardrobe_spec"])
-    assert any(zone.mirror for bay in espelho.bays for zone in bay.interior)
-    assert any(zone.led for bay in espelho.bays for zone in bay.interior)
-
-    proprias = WardrobeSpec.from_dict(
-        cards["composicao_run_divisorias_proprias_2700"]["wardrobe_spec"])
-    assert all(bay.side_panel == "own" for bay in proprias.bays)
-
-    zonas = WardrobeSpec.from_dict(cards["composicao_run_closet_3zonas_3000"]["wardrobe_spec"])
-    assert any(len(bay.interior) > 1 for bay in zonas.bays)
+    assert len(spec.bays) == 3
+    assert all(zone.kind == "empty" for bay in spec.bays for zone in bay.interior)
 
 
 def test_thumbnails_render_and_are_cached_to_png(qapp):
@@ -85,5 +74,5 @@ def test_thumbnails_render_and_are_cached_to_png(qapp):
 def test_module_thumbnail_uses_the_composition_drawing(qapp):
     from trazomob.ui.thumbnails import get_module_thumbnail
 
-    icon = get_module_thumbnail("composicao_run_espelho_led_2400")
+    icon = get_module_thumbnail("composicao_run_vazio")
     assert not icon.isNull()

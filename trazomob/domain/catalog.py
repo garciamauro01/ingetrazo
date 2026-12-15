@@ -9,7 +9,6 @@ import unicodedata
 from ..assets.catalog import get_esquadrias_catalogo
 from .wardrobe_templates import (
     WARDROBE_COMPOSITION_CATEGORY,
-    composition_templates,
     is_wardrobe_module,
     wardrobe_run_templates,
 )
@@ -783,7 +782,7 @@ MODULE_CATALOG = {
             "default_z": 0.0,
         },
     ],
-    WARDROBE_COMPOSITION_CATEGORY: composition_templates() + wardrobe_run_templates(),
+    WARDROBE_COMPOSITION_CATEGORY: wardrobe_run_templates(),
 }
 
 

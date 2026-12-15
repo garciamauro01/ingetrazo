@@ -42,20 +42,11 @@ def _base_module() -> dict:
     )
 
 
-def test_composition_templates_are_in_the_catalog():
+def test_composition_templates_stay_legacy_and_catalog_exposes_empty_run():
     assert WARDROBE_COMPOSITION_CATEGORY in catalog.MODULE_CATALOG
-    templates = catalog.MODULE_CATALOG[WARDROBE_COMPOSITION_CATEGORY]
-    legacy = [
-        item for item in templates
-        if item.get("template_of") == "armario_maleiro_tamponado"
-    ]
-    runs = [
-        item for item in templates
-        if item.get("template_of") == "armario_continuo"
-    ]
-    assert legacy == composition_templates()
+    catalog_items = catalog.MODULE_CATALOG[WARDROBE_COMPOSITION_CATEGORY]
+    legacy = composition_templates()
     assert len(legacy) >= 3
-    assert runs
     for template in legacy:
         assert is_composition_template(template)
         assert template["num_caixas"] == wardrobe_bay_count(template["largura"])
@@ -63,9 +54,12 @@ def test_composition_templates_are_in_the_catalog():
         assert len(template["interiores"]) == wardrobe_internal_bay_count(
             template["largura"], template["num_caixas"],
             modo_caixaria=template["modo_caixaria"])
-    for template in runs:
-        assert is_composition_template(template)
-        assert template["wardrobe_spec"]["width_mm"] == template["largura"]
+
+    assert [item.get("id") for item in catalog_items] == ["composicao_run_vazio"]
+    run = catalog_items[0]
+    assert is_composition_template(run)
+    assert run["template_of"] == "armario_continuo"
+    assert run["wardrobe_spec"]["width_mm"] == run["largura"]
 
 
 def test_expand_interior_cycle_repeats_and_copies():

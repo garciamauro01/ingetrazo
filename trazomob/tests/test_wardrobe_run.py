@@ -213,18 +213,14 @@ def test_composer_module_data_uses_the_run_builder():
     assert len(data["wardrobe_spec"]["bays"]) == 3
 
 
-def test_catalog_exposes_both_legacy_and_run_compositions():
+def test_catalog_exposes_only_the_empty_run_starter():
     from trazomob.domain.catalog import MODULE_CATALOG
     from trazomob.domain.wardrobe_templates import WARDROBE_COMPOSITION_CATEGORY
 
     items = MODULE_CATALOG[WARDROBE_COMPOSITION_CATEGORY]
-    builders = {item.get("template_of") for item in items}
-
-    assert "armario_maleiro_tamponado" in builders
-    assert "armario_continuo" in builders
-    run_cards = [item for item in items if item.get("template_of") == "armario_continuo"]
-    assert run_cards
-    assert all(item.get("wardrobe_spec") for item in run_cards)
+    assert [item.get("id") for item in items] == ["composicao_run_vazio"]
+    assert items[0].get("template_of") == "armario_continuo"
+    assert items[0].get("wardrobe_spec")
 
 
 # -- sidebar integration ----------------------------------------------------
