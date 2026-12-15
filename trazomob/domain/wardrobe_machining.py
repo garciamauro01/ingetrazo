@@ -131,8 +131,9 @@ def wardrobe_hardware(spec: WardrobeSpec) -> list[HardwareItem]:
                 items.append(_catalog_item(
                     "pino_cavilha_8", 4 * int(zone.shelves), zone_position))
 
-    # One leveling foot per corner of the run.
-    items.append(_catalog_item("pes_nivelador", 4, {"bay": None, "zone": None}))
+    # Leveling feet only when the run has no closed plinth.
+    if float(spec.plinth_mm) <= 0.0:
+        items.append(_catalog_item("pes_nivelador", 4, {"bay": None, "zone": None}))
     return items
 
 

@@ -87,6 +87,15 @@ def test_shallow_run_uses_short_slides():
     assert "corredica_50" not in keys
 
 
+def test_leveling_feet_only_without_plinth():
+    spec = _spec()
+    spec.plinth_mm = 100.0
+    assert "pes_nivelador" not in {item.key for item in wardrobe_hardware(spec)}
+
+    spec.plinth_mm = 0.0
+    assert "pes_nivelador" in {item.key for item in wardrobe_hardware(spec)}
+
+
 def test_infer_module_hardware_delegates_for_continuous_runs():
     spec = _spec()
     params = {
