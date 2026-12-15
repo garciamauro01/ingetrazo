@@ -158,17 +158,19 @@ def zone_machining(spec: WardrobeSpec, bay_index: int) -> list[MachiningOp]:
             pitch = height / count
             centers = [band.z0_mm + pitch * (index + 0.5)
                        for index in range(count)]
-            for side in ("esquerda", "direita"):
+            # Left bay panel exposes its +X face ("direita") toward the bay;
+            # right bay panel exposes its -X face ("esquerda") toward the bay.
+            for face in ("direita", "esquerda"):
                 for op in make_slide_runner_holes(
-                        centers, depth, face=side):
+                        centers, depth, face=face):
                     ops.append(_with_prefix(op, zone_prefix))
         elif band.kind in ("shelves", "shoe") and zone.shelves:
             count = max(1, int(zone.shelves))
             for index in range(1, count + 1):
                 position = band.z0_mm + height * index / (count + 1)
-                for side in ("esquerda", "direita"):
+                for face in ("direita", "esquerda"):
                     for op in make_shelf_side_holes(
-                            position, depth, face=side):
+                            position, depth, face=face):
                         ops.append(_with_prefix(op, zone_prefix))
 
     front = _bay_front(spec, bay_index)

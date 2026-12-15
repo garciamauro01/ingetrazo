@@ -20,6 +20,7 @@ from typing import Any
 from core.group import Group
 
 from ..domain.wardrobe import WardrobeSpec
+from ..domain.wardrobe_machining import wardrobe_machining
 from ..domain.wardrobe_rules import auto_door_count
 from ..domain.wardrobe_templates import MAX_BOARD_LENGTH_MM
 from .cabinet_caixa import CaixaMixin
@@ -107,7 +108,21 @@ class WardrobeRunMixin:
 
         groups: list[Group] = []
 
+        layout = wardrobe_run_layout(wardrobe, divider_mm=esp_mm)
+        usable = max(0.1, layout["usable"])
+        x_start = ox + layout["x_start"]
+        widths: list[float] = list(layout["widths"])
+        origins = [ox + origin for origin in layout["origins"]]
+        roles: dict[str, str] = layout["roles"]
+
+        zone_ops = wardrobe_machining(wardrobe)
+
         # 1. Outer side cladding (also the structural sides of the run).
+        # Left panel inner face is +X ("direita"); right panel inner face is -X ("esquerda").
+        left_ops = [op.to_dict() for op in zone_ops.get("bay_0", [])
+                    if op.face == "direita"]
+        right_ops = [op.to_dict() for op in zone_ops.get(f"bay_{len(widths) - 1}", [])
+                     if op.face == "esquerda"]
         groups.append(_chapa(
             "Armário - Tamponamento Lateral Esquerdo",
             (ox, oy, oz),
@@ -115,6 +130,7 @@ class WardrobeRunMixin:
             mat_tamp,
             fita_c1=True, fita_c2=True, fita_l1=True, fita_l2=True,
             color=cor_tamp,
+            operacoes=left_ops or None,
         ))
         groups.append(_chapa(
             "Armário - Tamponamento Lateral Direito",
@@ -123,14 +139,8 @@ class WardrobeRunMixin:
             mat_tamp,
             fita_c1=True, fita_c2=True, fita_l1=True, fita_l2=True,
             color=cor_tamp,
+            operacoes=right_ops or None,
         ))
-
-        layout = wardrobe_run_layout(wardrobe, divider_mm=esp_mm)
-        usable = max(0.1, layout["usable"])
-        x_start = ox + layout["x_start"]
-        widths: list[float] = list(layout["widths"])
-        origins = [ox + origin for origin in layout["origins"]]
-        roles: dict[str, str] = layout["roles"]
 
         # 2. Segmented closed plinth (never longer than one sheet).
         if R > 0.02:
@@ -197,23 +207,38 @@ class WardrobeRunMixin:
             material, fita_c1=True, color=cor,
         ))
 
+        zone_ops = wardrobe_machining(wardrobe)
+
         for index in range(len(widths) - 1):
             boundary_x = origins[index] + widths[index]
             if roles.get(f"divider_{index}") == "shared":
+                # Bay on the left uses the divider's -X face ("esquerda");
+                # bay on the right uses the divider's +X face ("direita").
+                ops = [op.to_dict() for op in zone_ops.get(f"bay_{index}", [])
+                       if op.face == "esquerda"]
+                ops.extend(op.to_dict() for op in zone_ops.get(f"bay_{index + 1}", [])
+                           if op.face == "direita")
                 groups.append(_chapa(
                     f"Armário - Divisória Compartilhada {index + 1}",
                     (boundary_x, y_caixaria, z_caixaria + E),
                     (E, prof_util, alt_interna),
                     material, fita_c1=True, color=cor,
+                    operacoes=ops or None,
                 ))
             elif roles.get(f"divider_{index}") == "own":
-                for side in ("A", "B"):
+                for side, face, bay_index in (
+                    ("A", "esquerda", index),
+                    ("B", "direita", index + 1),
+                ):
+                    ops = [op.to_dict() for op in zone_ops.get(f"bay_{bay_index}", [])
+                           if op.face == face]
                     groups.append(_chapa(
                         f"Armário - Divisória {index + 1}{side}",
                         (boundary_x + (0.0 if side == "A" else E),
                          y_caixaria, z_caixaria + E),
                         (E, prof_util, alt_interna),
                         material, fita_c1=True, color=cor,
+                        operacoes=ops or None,
                     ))
 
         # 4. One continuous back panel for the whole run.
