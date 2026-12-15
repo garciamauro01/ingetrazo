@@ -413,8 +413,8 @@ def wardrobe_run_templates() -> list[dict[str, Any]]:
     specs = [
         (
             "composicao_run_vazio",
-            "Armario Continuo (vazio)",
-            "Comeca vazio: defina a largura e adicione os vaos e o conteudo "
+            "Arm?rio Cont?nuo (vazio)",
+            "Come?a vazio: defina a largura e adicione os v?os e o conte?do "
             + "(prateleiras, gavetas, cabideiro, sapateira) no construtor.",
             2400,
             2400,
