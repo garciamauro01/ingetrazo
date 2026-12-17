@@ -666,7 +666,7 @@ class SidebarModuleLoaderMixin:
             tem_puxadores_reais = (
                 (has_portas_suportadas or has_gavetas_suportadas or tipo in ("balcao", "gaveteiro", "balcao_misto", "porta_tempero", "cama_gaveteiros", "peca_porta", "peca_porta_esquerda", "peca_porta_direita", "peca_porta_basculante", "peca_frente_gaveta"))
                 and not is_pedra
-                and tipo not in ("cama_bau", "cama_cabeceira", "cama_colmeia", "bicama", "beliche", "armario_maleiro_tamponado", "nicho")
+                and tipo not in ("cama_bau", "cama_cabeceira", "cama_colmeia", "bicama", "beliche", "nicho")
                 and not (is_peca_avulsa and not str(tipo).startswith(("peca_porta", "peca_frente_gaveta")))
             )
             tem_estrutura_interna = (
@@ -698,9 +698,6 @@ class SidebarModuleLoaderMixin:
             if hasattr(self, "_cama_colmeia_sidebar_widgets"):
                 for w in self._cama_colmeia_sidebar_widgets:
                     w.setVisible(tipo == "cama_colmeia")
-
-            # Armário maleiro legado: migrado para o motor/edição únicos (run wardrobe).
-            # Sem UI paralela.
 
             if hasattr(self, "_run_sidebar_widgets"):
                 if is_run_wardrobe:
@@ -925,8 +922,6 @@ class SidebarModuleLoaderMixin:
 
                 if hasattr(self, "lbl_estrutura_header"):
                     self.lbl_estrutura_header.setVisible(True)
-
-                # No maleiro as prateleiras são definidas por vão, na lista dedicada.
                 if hasattr(self, "lbl_prateleiras"):
                     self.lbl_prateleiras.setVisible(has_prat_suportadas)
                 self.sp_prateleiras.setVisible(has_prat_suportadas)
