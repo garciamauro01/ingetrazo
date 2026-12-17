@@ -76,11 +76,13 @@ def test_plan_wall_fill_armario_is_one_continuous_module():
 
     assert len(modulos) == 1
     modulo = modulos[0]
-    assert modulo.tipo == "armario_maleiro_tamponado"
+    # single model: auto-fill plans a WardrobeSpec (continuous wardrobe)
+    assert modulo.tipo == "armario_continuo"
     assert modulo.largura_mm == pytest.approx(2400.0)
     assert modulo.num_caixas == 3
     assert modulo.num_portas == 3
-    assert len(modulo.interiores) == wardrobe_internal_bay_count(2400.0, 3)
+    assert modulo.wardrobe is not None
+    assert len(modulo.wardrobe.get("bays", [])) == wardrobe_bay_count(2400.0)
 
 
 @pytest.mark.parametrize("vao,n_caixas,n_portas", [
@@ -103,8 +105,9 @@ def test_wide_wardrobe_is_split_into_sheet_sized_modules(vao):
     for modulo in modulos:
         assert modulo.largura_mm <= MAX_MODULE_WIDTH_MM
         assert modulo.largura_mm / modulo.num_caixas <= MAX_CONTINUOUS_BACK_MM
-        assert len(modulo.interiores) == len(
-            plan_wall_fill(modulo.largura_mm, categoria="armario")[0].interiores)
+        # single-model: each planned module carries an explicit WardrobeSpec
+        assert modulo.wardrobe is not None
+        assert len(modulo.wardrobe.get("bays", [])) == modulo.num_caixas
 
 
 def test_bay_count_no_longer_caps_at_four():
@@ -115,7 +118,8 @@ def test_bay_count_no_longer_caps_at_four():
 
 def test_armario_category_accepts_alias():
     modulos = plan_wall_fill(2400.0, categoria="closet")
-    assert modulos[0].tipo == "armario_maleiro_tamponado"
+    assert modulos[0].tipo == "armario_continuo"
+    assert modulos[0].wardrobe is not None
 
 
 def test_template_default_params_use_real_builder_type(qapp):
@@ -292,8 +296,14 @@ def test_sidebar_auto_fill_wide_span_creates_several_modules(qapp, monkeypatch):
     assert max(larguras) <= MAX_MODULE_WIDTH_MM
     for grupo in scene.groups:
         params = grupo.ext["trazomob_module"]
-        assert params["modo_caixaria"] == "isoladas"
-        caixa = float(params["largura"]) / int(params["num_caixas"])
+        # single model: auto-fill generates a continuous wardrobe spec (no legacy caixaria flag)
+        assert params.get("tipo") == "armario_continuo"
+        wardrobe = params.get("wardrobe") or params.get("wardrobe_spec")
+        assert isinstance(wardrobe, dict)
+        bays = wardrobe.get("bays", [])
+        assert len(bays) >= 2
+        largura = float(params.get("largura") or wardrobe.get("width_mm") or 0)
+        caixa = largura / max(1, len(bays))
         assert caixa <= MAX_CONTINUOUS_BACK_MM
     assert "6000" in vp.flash
 

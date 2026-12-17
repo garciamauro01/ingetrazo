@@ -18,8 +18,7 @@ from PySide6.QtGui import QVector3D
 
 from ..domain.module_geometry import auto_divisoes_for_doors
 from ..domain.wardrobe_templates import (
-    default_auto_fill_interiors,
-    resolve_caixaria_mode,
+    default_auto_fill_spec,
     split_wardrobe_modules,
     wardrobe_bay_count,
     wardrobe_door_count,
@@ -49,6 +48,7 @@ class LayoutModule:
     num_caixas: int = 0
     interiores: list[dict] = field(default_factory=list)
     modo_caixaria: str = "unica"
+    wardrobe: dict | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -161,21 +161,19 @@ def _modulos_de_armario(vao_mm: float) -> list[LayoutModule]:
     """Continuous wardrobes filling the span without exceeding the sheet.
 
     A span wider than ``MAX_MODULE_WIDTH_MM`` becomes several wardrobes placed
-    side by side, and each one keeps its boxes narrow enough for the MDF sheet.
+    side by side. Each module is planned as the single WardrobeSpec model.
     """
     modulos: list[LayoutModule] = []
     for largura in split_wardrobe_modules(vao_mm):
-        modo = resolve_caixaria_mode(largura, "unica")
         n_caixas = wardrobe_bay_count(largura)
+        spec = default_auto_fill_spec(largura, n_caixas)
         modulos.append(
             LayoutModule(
-                tipo="armario_maleiro_tamponado",
+                tipo="armario_continuo",
                 largura_mm=float(largura),
                 num_portas=wardrobe_door_count(largura),
                 num_caixas=n_caixas,
-                interiores=default_auto_fill_interiors(
-                    largura, n_caixas, modo_caixaria=modo),
-                modo_caixaria=modo,
+                wardrobe=spec,
             )
         )
     return modulos
