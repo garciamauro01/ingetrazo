@@ -204,7 +204,7 @@ class BaySpec:
     interior: list[ZoneSpec] = field(default_factory=list)
     top_zone_mm: float = 0.0
     front: str = "none"
-    side_panel: str = "auto"
+    side_panel: str = "shared"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -223,6 +223,9 @@ class BaySpec:
         if not isinstance(interior, list):
             interior = []
         width = data.get("width_mm")
+        side_panel = str(data.get("side_panel") or "shared").strip().lower()
+        if side_panel == "auto":
+            side_panel = "shared"  # legacy -> decisão explícita
         return cls(
             width_mm=None if width is None else _as_float(width, 0.0),
             weight=_as_float(data.get("weight"), 1.0) or 1.0,
@@ -232,7 +235,7 @@ class BaySpec:
             ],
             top_zone_mm=_as_float(data.get("top_zone_mm"), 0.0),
             front=str(data.get("front") or "none"),
-            side_panel=str(data.get("side_panel") or "auto"),
+            side_panel=side_panel,
         )
 
     def legacy_interior(self) -> dict[str, Any]:
@@ -420,20 +423,43 @@ class WardrobeSpec:
         else:
             fronts = "none"
 
-        count = max(1, _as_int(params.get("num_caixas"), 2))
+        count = max(2, _as_int(params.get("num_caixas"), 2))
         interiores = params.get("interiores")
         if not isinstance(interiores, list):
             interiores = []
         top_zone = max(0.0, _as_float(params.get("alt_maleiro_mm"), 0.0))
+        modo = str(params.get("modo_caixaria", "isoladas")).lower()
+        side_panel = "own" if modo == "isoladas" else "shared"
+
+        # Global legacy interior (quando não há config por vão).
+        global_cfg = None
+        if not interiores:
+            has_any = any(
+                _as_int(params.get(k), 0) for k in ("num_prateleiras", "num_gavetas_por_caixa")
+            ) or _as_bool(params.get("cabideiro"), False)
+            if has_any:
+                global_cfg = {
+                    "conteudo": "personalizado",
+                    "num_prateleiras": _as_int(params.get("num_prateleiras"), 0),
+                    "num_gavetas": _as_int(params.get("num_gavetas_por_caixa"), 0),
+                    "cabideiro": _as_bool(params.get("cabideiro"), False),
+                }
+
+        # Se a lista de interiores é maior que num_caixas, ela já representa vãos
+        # planejados (legado subdividiu por passo_vao_mm). Preserva 1:1 como vãos
+        # explícitos — sem subdivisão oculta.
+        if interiores and len(interiores) > count:
+            bay_configs = list(interiores)
+        else:
+            bay_configs = [interiores[i] if i < len(interiores) else global_cfg for i in range(count)]
 
         bays: list[BaySpec] = []
-        for index in range(count):
-            config = interiores[index] if index < len(interiores) else None
+        for config in bay_configs:
             bays.append(BaySpec(
                 interior=zones_from_legacy_config(config),
                 top_zone_mm=top_zone,
                 front=fronts,
-                side_panel="auto",
+                side_panel=side_panel,
             ))
 
         return cls(

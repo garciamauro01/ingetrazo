@@ -134,6 +134,10 @@ class ModuleGroupMixin:
                 "mat_ctx": mat_ctx,
             }
             pieces, module_name = builder_fn(cls, params, ctx)
+            # Propaga migração de compatibilidade (ex.: maleiro legado -> motor único).
+            for _k in ("tipo", "wardrobe", "wardrobe_spec"):
+                if params.get(_k) is not None:
+                    save_params[_k] = params[_k]
             from ..domain.joint_resolver import JointResolver
             JointResolver.resolve_module_joints(
                 pieces=pieces,

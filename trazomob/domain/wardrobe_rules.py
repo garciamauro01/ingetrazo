@@ -28,6 +28,7 @@ DEFAULT_DOOR_PANEL_MIN_MM = 400.0
 #: Valid values for ``BaySpec.front``.
 FRONT_KINDS = ("none", "hinged", "sliding", "open")
 #: Valid values for ``BaySpec.side_panel``.
+# "auto" is accepted only for legacy migration; UI exposes explicit choices.
 SIDE_PANEL_KINDS = ("auto", "shared", "own", "none")
 
 
@@ -163,8 +164,10 @@ def standard_shelf_heights(inner_height_mm: float, count: int) -> list[float]:
 
 
 def _side_role(bay: Any) -> str:
-    role = str(_bay_value(bay, "side_panel", "auto") or "auto").strip().lower()
-    return role if role in SIDE_PANEL_KINDS else "auto"
+    role = str(_bay_value(bay, "side_panel", "shared") or "shared").strip().lower()
+    if role == "auto":
+        role = "shared"  # compat: "auto" antigo = compartilhado (decisão explícita)
+    return role if role in SIDE_PANEL_KINDS else "shared"
 
 
 def resolve_shared_panels(bays: list[Any]) -> dict[str, str]:

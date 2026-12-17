@@ -49,7 +49,6 @@ _CONTENT_LABELS = (
 )
 
 _SIDE_PANEL_LABELS = (
-    ("auto", "Automática"),
     ("shared", "Compartilhada"),
     ("own", "Própria"),
     ("none", "Sem lateral"),

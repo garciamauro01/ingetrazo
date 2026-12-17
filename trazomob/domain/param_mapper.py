@@ -37,28 +37,7 @@ def extract_ui_module_params(form_owner: Any, base_params: dict[str, Any] | None
     if hasattr(form_owner, "sp_divisoes"):
         params["num_divisoes"] = int(form_owner.sp_divisoes.value())
 
-    # Armário Maleiro Tamponado: controles exclusivos da barra lateral
-    if str(params.get("tipo", "")).lower() == "armario_maleiro_tamponado":
-        if hasattr(form_owner, "sp_num_caixas"):
-            params["num_caixas"] = max(2, int(form_owner.sp_num_caixas.value()))
-        if hasattr(form_owner, "cb_modo_caixaria"):
-            modo_cx = str(form_owner.cb_modo_caixaria.currentData() or "isoladas").lower()
-            params["modo_caixaria"] = "unica" if modo_cx == "unica" else "isoladas"
-        if hasattr(form_owner, "sp_passo_vao"):
-            params["passo_vao_mm"] = max(300, min(1200, int(form_owner.sp_passo_vao.value())))
-        # Conteúdo por vão: a lista da sidebar é a fonte única desses valores.
-        if hasattr(form_owner, "_maleiro_interiores_config"):
-            configs: list[dict[str, Any]] = []
-            for cfg in form_owner._maleiro_interiores_config or []:
-                if not isinstance(cfg, dict):
-                    continue
-                configs.append({
-                    "conteudo": str(cfg.get("conteudo", "personalizado")),
-                    "num_prateleiras": max(0, min(6, int(cfg.get("num_prateleiras", 0)))),
-                    "num_gavetas": max(0, min(6, int(cfg.get("num_gavetas", 0)))),
-                    "cabideiro": bool(cfg.get("cabideiro", False)),
-                })
-            params["interiores"] = configs
+    # (legado maleiro: migrado para motor único WardrobeSpec; sem caminho paralelo)
 
     esp_mm = 15.0
     if hasattr(form_owner, "cb_espessura"):
@@ -367,27 +346,7 @@ def populate_ui_from_module(form_owner: Any, params: dict[str, Any]) -> None:
     if hasattr(form_owner, "sp_divisoes") and ("num_divisoes" in params or "divisoes_vert" in params):
         form_owner.sp_divisoes.setValue(int(params.get("num_divisoes", params.get("divisoes_vert", 0))))
 
-    # Armário Maleiro Tamponado
-    if tipo == "armario_maleiro_tamponado":
-        if hasattr(form_owner, "sp_num_caixas"):
-            form_owner.sp_num_caixas.setValue(
-                max(2, int(params.get("num_caixas", 2)))
-            )
-        if hasattr(form_owner, "cb_modo_caixaria"):
-            modo_cx = str(params.get("modo_caixaria", "isoladas")).lower()
-            dado_cx = "unica" if modo_cx == "unica" else "isoladas"
-            idx_cx = form_owner.cb_modo_caixaria.findData(dado_cx)
-            form_owner.cb_modo_caixaria.setCurrentIndex(idx_cx if idx_cx >= 0 else 0)
-        if hasattr(form_owner, "sp_passo_vao"):
-            form_owner.sp_passo_vao.setValue(
-                max(300, min(1200, int(params.get("passo_vao_mm", 650))))
-            )
-        if hasattr(form_owner, "_maleiro_interiores_config"):
-            configs_salvas = params.get("interiores")
-            if isinstance(configs_salvas, list) and configs_salvas:
-                form_owner._maleiro_interiores_config = [
-                    dict(c) for c in configs_salvas if isinstance(c, dict)
-                ]
+    # (legado maleiro: migrado para motor único; sem UI paralela)
 
     # Fundo do Móvel (TrazoMob)
     if hasattr(form_owner, "cb_tipo_fundo"):

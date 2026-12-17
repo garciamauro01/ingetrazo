@@ -699,35 +699,8 @@ class SidebarModuleLoaderMixin:
                 for w in self._cama_colmeia_sidebar_widgets:
                     w.setVisible(tipo == "cama_colmeia")
 
-            is_maleiro = (tipo == "armario_maleiro_tamponado")
-            if is_maleiro and hasattr(self, "chk_ocultar_portas"):
-                self.chk_ocultar_portas.blockSignals(True)
-                self.chk_ocultar_portas.setChecked(bool(params.get("ocultar_portas", False)))
-                self.chk_ocultar_portas.blockSignals(False)
-            if is_maleiro and hasattr(self, "cb_tamp_esq"):
-                self.cb_tamp_esq.blockSignals(True)
-                idx_te = self.cb_tamp_esq.findData(str(params.get("tipo_tamponamento_esq", "fechado")))
-                self.cb_tamp_esq.setCurrentIndex(max(0, idx_te))
-                self.cb_tamp_esq.blockSignals(False)
-            if is_maleiro and hasattr(self, "cb_tamp_dir"):
-                self.cb_tamp_dir.blockSignals(True)
-                idx_td = self.cb_tamp_dir.findData(str(params.get("tipo_tamponamento_dir", "fechado")))
-                self.cb_tamp_dir.setCurrentIndex(max(0, idx_td))
-                self.cb_tamp_dir.blockSignals(False)
-            if hasattr(self, "_armario_maleiro_sidebar_widgets"):
-                for w in self._armario_maleiro_sidebar_widgets:
-                    w.setVisible(is_maleiro)
-                if is_maleiro:
-                    cfg_legado = config_interior_padrao(
-                        num_prateleiras=int(params.get("num_prateleiras", 2)),
-                        num_gavetas=int(params.get("num_gavetas_por_caixa", 0)),
-                        cabideiro=bool(params.get("cabideiro", False)),
-                    )
-                    configs_salvas = params.get("interiores")
-                    self._maleiro_interiores_config = [
-                        dict(c) for c in configs_salvas
-                    ] if isinstance(configs_salvas, list) and configs_salvas else [cfg_legado]
-                    self._refresh_maleiro_interiores_rows(sync_from_widgets=False)
+            # Armário maleiro legado: migrado para o motor/edição únicos (run wardrobe).
+            # Sem UI paralela.
 
             if hasattr(self, "_run_sidebar_widgets"):
                 if is_run_wardrobe:
@@ -955,8 +928,8 @@ class SidebarModuleLoaderMixin:
 
                 # No maleiro as prateleiras são definidas por vão, na lista dedicada.
                 if hasattr(self, "lbl_prateleiras"):
-                    self.lbl_prateleiras.setVisible(has_prat_suportadas and not is_maleiro)
-                self.sp_prateleiras.setVisible(has_prat_suportadas and not is_maleiro)
+                    self.lbl_prateleiras.setVisible(has_prat_suportadas)
+                self.sp_prateleiras.setVisible(has_prat_suportadas)
 
                 show_fundo = has_fundo_suportado and not is_cama and not (is_peca_avulsa and tipo != "peca_gaveteiro_avulso")
                 if hasattr(self, "_fundo_sidebar_widgets"):

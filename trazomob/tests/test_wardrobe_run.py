@@ -155,9 +155,11 @@ def test_legacy_params_migrate_through_the_run_builder():
     pieces = CabinetBuilder.build_wardrobe_run(legacy)
     names = _names(pieces)
 
-    assert any("Divisória Compartilhada 1" in name for name in names)
+    # Legado: migra para o motor único (WardrobeSpec). Cada caixa vira um vão
+    # explícito com a configuração do usuário preservada (sem subdivisão oculta).
     assert any("Tubo Cabideiro" in name for name in names)
-    assert any("Vão 2 - Prateleira 1" in name for name in names)
+    assert any("Prateleira 1" in name for name in names)
+    assert any("Gavetas - Frente 1" in name or "Gaveta - Frente 1" in name for name in names)
 
 
 # -- composer form ----------------------------------------------------------

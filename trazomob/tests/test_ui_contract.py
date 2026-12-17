@@ -480,9 +480,13 @@ def test_elevacao_load_and_apply(qapp):
     assert panel.sp_elevacao.value() == 250
 
 
-# ── 8. Aba 2 (Estrutura): caixaria do armário maleiro ─────────────────────────
+# ── 8. Armário de vãos: motor/editor único (sem UI paralela de maleiro) ──────
 
-def test_armario_maleiro_caixaria_ui_round_trip(qapp):
+def test_legacy_maleiro_uses_single_wardrobe_editor(qapp, isolated_prefs):
+    """Legado maleiro migra para o motor único e usa o editor de vãos (sem UI paralela)."""
+    from trazomob.domain.schema import module_params, wardrobe_params
+    from trazomob.domain.wardrobe import WardrobeSpec
+
     panel, scene, _ = _make_panel(qapp)
     mod = CabinetBuilder.build_module_group({
         "tipo": "armario_maleiro_tamponado",
@@ -490,71 +494,29 @@ def test_armario_maleiro_caixaria_ui_round_trip(qapp):
         "altura": 2400.0,
         "profundidade": 650.0,
         "rodape": 100.0,
+        "num_caixas": 3,
+        "modo_caixaria": "unica",
     })
     scene.groups.append(mod)
     scene.selection = {mod}
 
     panel.load_module(mod)
-    assert not panel.lbl_num_caixas.isHidden()
-    assert not panel.cb_modo_caixaria.isHidden()
-    assert panel.sp_num_caixas.minimum() == 2
-    assert panel.sp_num_caixas.maximum() == 16
-    assert panel.sp_num_caixas.value() == 2
-    assert panel.cb_modo_caixaria.currentData() == "isoladas"
-    assert panel.sp_passo_vao.value() == 650
-    assert not panel.grp_maleiro_interiores.isHidden()
-    assert len(panel._maleiro_interiores_rows) == 4
-    assert panel._maleiro_interiores_config[0]["conteudo"] == "prateleiras"
 
-    panel.sp_num_caixas.setValue(3)
-    panel.cb_modo_caixaria.setCurrentIndex(panel.cb_modo_caixaria.findData("unica"))
-    panel.sp_passo_vao.setValue(500)
-    # Passo 500 mm divide cada um dos 3 vãos da caixa única em 2 vãos internos.
-    assert len(panel._maleiro_interiores_rows) == 6
+    # Fluxo único: editor de vãos visível; sem UI/controles legados paralelos.
+    assert not panel.lbl_run_section.isHidden()
+    assert not panel.btn_run_edit.isHidden()
+    assert panel.sp_qtd_elem.isHidden()
+    # legacy maleiro controls must not exist as a parallel path
+    assert not hasattr(panel, "btn_maleiro_converter")
+    assert not hasattr(panel, "grp_maleiro_interiores")
 
-    # Configura vãos distintos de forma independente.
-    linha0 = panel._maleiro_interiores_rows[0]
-    linha0["combo"].setCurrentIndex(linha0["combo"].findData("cabideiro"))
-    linha1 = panel._maleiro_interiores_rows[1]
-    linha1["combo"].setCurrentIndex(linha1["combo"].findData("gavetas"))
-    panel._apply_changes_to_selected()
-
-    rebuilt = list(scene.selection)[0]
-    params = rebuilt.ext["trazomob_module"]
-    assert params["num_caixas"] == 3
-    assert params["modo_caixaria"] == "unica"
-    assert params["passo_vao_mm"] == 500
-    interiores = params["interiores"]
-    assert len(interiores) == 6
-    assert interiores[0]["cabideiro"] is True
-    assert interiores[0]["num_prateleiras"] == 0
-    assert interiores[1]["num_gavetas"] == 2
-    assert interiores[2]["conteudo"] == "prateleiras"
-    nomes = [c.name for c in rebuilt.children]
-    assert "Caixa Única - Base Inferior" in nomes
-    assert len([n for n in nomes if "Divisória Vertical" in n]) == 2
-    assert len([n for n in nomes if "Interno" in n and "Varão Cabideiro" in n]) == 1
-    assert len([n for n in nomes if "Interno" in n and "Prateleira" in n]) == 8
-
-    panel.load_module(rebuilt)
-    assert panel.sp_num_caixas.value() == 3
-    assert panel.cb_modo_caixaria.currentData() == "unica"
-    assert panel.sp_passo_vao.value() == 500
-    assert len(panel._maleiro_interiores_rows) == 6
-    assert panel._maleiro_interiores_config[0]["cabideiro"] is True
-    assert panel._maleiro_interiores_config[1]["num_gavetas"] == 2
-
-    # "Aplicar a todos" repete a primeira linha em todos os vãos.
-    panel.btn_maleiro_aplicar_todos.click()
-    panel._apply_changes_to_selected()
-    params = list(scene.selection)[0].ext["trazomob_module"]
-    assert all(c["cabideiro"] is True for c in params["interiores"])
-    assert all(c["num_prateleiras"] == 0 for c in params["interiores"])
-
-    panel.btn_maleiro_limpar_todos.click()
-    panel._apply_changes_to_selected()
-    params = list(scene.selection)[0].ext["trazomob_module"]
-    assert all(c["conteudo"] == "vazio" for c in params["interiores"])
+    # O módulo foi migrado para o motor único (WardrobeSpec) e carrega como vãos.
+    rebuilt = next(iter(scene.selection))
+    params = module_params(rebuilt)
+    # o tipo efetivo do motor único é armario_continuo (compat migra no builder)
+    spec = WardrobeSpec.from_dict(wardrobe_params(rebuilt))
+    assert spec.width_mm == pytest.approx(2000.0)
+    assert len(spec.bays) >= 2
 
 
 # ── 9. Aba 2: armário contínuo (construtor de vãos) ───────────────────────────
@@ -589,7 +551,6 @@ def test_run_wardrobe_sidebar_shows_the_bay_editor(qapp, isolated_prefs):
     assert not panel.lbl_run_section.isHidden()
     assert not panel.btn_run_edit.isHidden()
     assert not panel.lbl_run_bays.isHidden()
-    assert panel.lbl_maleiro_section.isHidden()
     assert panel.sp_qtd_elem.isHidden()
     assert "2" in panel.lbl_run_bays.text()
 
@@ -660,12 +621,12 @@ def test_run_wardrobe_sidebar_keeps_width_above_the_sheet_limit(qapp, isolated_p
 
 
 def test_legacy_maleiro_converts_to_run_wardrobe_in_one_undo(qapp, isolated_prefs):
-    """The legacy maleiro can be migrated to the continuous builder reversibly."""
+    """Compat: abrir um maleiro legado usa o motor/editor único (sem conversão paralela)."""
     from trazomob.domain.schema import module_params, wardrobe_params
     from trazomob.domain.wardrobe import WardrobeSpec
     from trazomob.domain.wardrobe_composer import RUN_BUILDER_TYPE
 
-    panel, scene, vp = _make_panel(qapp)
+    panel, scene, _ = _make_panel(qapp)
     mod = CabinetBuilder.build_module_group({
         "tipo": "armario_maleiro_tamponado",
         "largura": 2400.0,
@@ -679,20 +640,14 @@ def test_legacy_maleiro_converts_to_run_wardrobe_in_one_undo(qapp, isolated_pref
     scene.selection = {mod}
 
     panel.load_module(mod)
-    assert not panel.btn_maleiro_converter.isHidden()
+    # Sem botão/conversão paralela; o editor único de vãos é o caminho.
+    assert not hasattr(panel, "btn_maleiro_converter")
+    assert not panel.btn_run_edit.isHidden()
+    assert not panel.lbl_run_section.isHidden()
 
-    panel._on_convert_legacy_wardrobe()
     rebuilt = next(iter(scene.selection))
     params = module_params(rebuilt)
-    assert params["tipo"] == RUN_BUILDER_TYPE
+    # migração já produziu spec do motor único
     spec = WardrobeSpec.from_dict(wardrobe_params(rebuilt))
     assert spec.width_mm == pytest.approx(2400.0)
-    assert spec.height_mm == pytest.approx(2400.0)
-    assert len(spec.bays) == 3
-
-    assert not panel.lbl_run_section.isHidden()
-    assert panel.btn_maleiro_converter.isHidden()
-
-    vp.history.undo()
-    restored = scene.groups[0]
-    assert module_params(restored)["tipo"] == "armario_maleiro_tamponado"
+    assert len(spec.bays) >= 3

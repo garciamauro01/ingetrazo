@@ -593,8 +593,6 @@ class TrazoMobSidebarPanel(QWidget, SidebarWallMixin, SidebarWallsUIMixin, Sideb
         if getattr(self, "_sidebar_shortcuts", None):
             return
         bindings = (
-            ("Ctrl+Alt+A", self._on_maleiro_aplicar_todos),
-            ("Ctrl+Alt+L", self._on_maleiro_limpar_todos),
             ("Ctrl+Alt+I", self._on_auto_preencher_inferiores),
             ("Ctrl+Alt+E", self._on_auto_preencher_aereos),
             ("Ctrl+Alt+R", self._on_auto_preencher_armarios),

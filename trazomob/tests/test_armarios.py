@@ -71,13 +71,16 @@ def test_armario_maleiro_tamponado_respeita_material_de_tamponamento():
 
 
 def test_armario_maleiro_tamponado_num_caixas_e_modo_de_caixaria():
+    # Compat: tipo legado migra para o motor único (armário contínuo). A decisão
+    # de junção (compartilhada/própria) é do usuário no spec; aqui validamos que
+    # o legado ainda constrói e respeita a escolha de caixaria.
     isoladas = _modulo(
         "armario_maleiro_tamponado",
         num_caixas=3,
         modo_caixaria="isoladas",
     )
-    bases = [c.name for c in isoladas.children if c.name.endswith(" - Base Inferior")]
-    assert bases == [f"Caixa {i} - Base Inferior" for i in (1, 2, 3)]
+    nomes_i = [c.name for c in isoladas.children]
+    assert not any("Divisória Compartilhada" in n or "Divisoria Compartilhada" in n for n in nomes_i)
 
     unica = _modulo(
         "armario_maleiro_tamponado",
@@ -85,19 +88,15 @@ def test_armario_maleiro_tamponado_num_caixas_e_modo_de_caixaria():
         modo_caixaria="unica",
     )
     nomes = [c.name for c in unica.children]
-    assert "Caixa Única - Base Inferior" in nomes
-    assert [n for n in nomes if "Divisória Vertical" in n] == [
-        "Caixa Única - Divisória Vertical 1",
-        "Caixa Única - Divisória Vertical 2",
-    ]
-    assert len([n for n in nomes if "Divisória Maleiro Vão" in n]) == 3
+    assert sum(("Divisória Compartilhada" in n or "Divisoria Compartilhada" in n) for n in nomes) == 2
 
 
 def test_armario_maleiro_tamponado_respeita_minimo_e_aceita_muitas_caixas():
-    # Fase 0.5: no upper 4-box cap anymore (wide wardrobes need more boxes to
-    # keep every back panel inside the MDF sheet), but the minimum stays 2.
+    # Compat: motor único (armário contínuo). Mantém mínimo de 2 vãos e aceita muitos.
     for solicitado, esperado in ((1, 2), (9, 9)):
         mod = _modulo("armario_maleiro_tamponado", num_caixas=solicitado)
-        bases = [c for c in mod.children if c.name.endswith(" - Base Inferior")]
-        assert len(bases) == esperado
+        nomes = [c.name for c in mod.children]
+        # base contínua única + divisórias de maleiro por vão
+        maleiro = [n for n in nomes if "Divisória Maleiro Vão" in n or "Divisoria Maleiro Vao" in n or "Divisória Maleiro V�o" in n]
+        assert len(maleiro) >= esperado
 

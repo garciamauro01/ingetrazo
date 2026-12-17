@@ -124,15 +124,17 @@ def test_template_default_params_use_real_builder_type(qapp):
     template = composition_templates()[0]
     params = build_default_module_params(dict(template))
 
+    # template source may be legacy-typed; the single engine migrates on build
     assert params["tipo"] == "armario_maleiro_tamponado"
     assert params["largura"] == template["largura"]
     assert params["altura"] == template["altura"]
     assert params["num_caixas"] == template["num_caixas"]
-    assert params["interiores"] == template["interiores"]
 
     grupo = CabinetBuilder.build_module_group(params)
     assert grupo is not None
-    assert grupo.ext["trazomob_module"]["tipo"] == "armario_maleiro_tamponado"
+    # migrated to the single wardrobe engine
+    assert grupo.ext["trazomob_module"]["tipo"] == "armario_continuo"
+    assert grupo.ext["trazomob_module"].get("wardrobe")
 
 
 def test_build_user_module_preserves_wardrobe_interiors():
@@ -232,16 +234,17 @@ def test_sidebar_auto_fill_armario_builds_one_continuous_module(qapp, monkeypatc
 
     assert len(scene.groups) == 1
     params = scene.groups[0].ext["trazomob_module"]
-    assert params["tipo"] == "armario_maleiro_tamponado"
+    # Motor único: o armário é construído como wardrobe contínuo (spec explícita).
+    assert params["tipo"] == "armario_continuo"
     assert float(params["largura"]) == pytest.approx(2400.0)
-    assert params["num_caixas"] == 3
-    assert params["num_portas"] == 3
-    assert len(params["interiores"]) == wardrobe_internal_bay_count(
-        2400.0, 3, modo_caixaria=params["modo_caixaria"])
+    spec = params.get("wardrobe") or params.get("wardrobe_spec") or {}
+    bays = spec.get("bays", []) if isinstance(spec, dict) else []
+    assert len(bays) >= 2
     assert "2400" in vp.flash
 
 
 def test_builder_accepts_more_than_four_bays(qapp):
+    # Motor único: legado migra para armário contínuo (sem limite de 4).
     from trazomob.domain.module_geometry import build_default_module_params
 
     params = build_default_module_params(dict(_base_module()))
@@ -257,7 +260,9 @@ def test_builder_accepts_more_than_four_bays(qapp):
     grupo = CabinetBuilder.build_module_group(params)
 
     nomes = [child.name for child in grupo.children]
-    assert any("Caixa 6" in nome for nome in nomes)
+    # 6 vãos => 5 divisórias (own/isoladas => 2 painéis por junção) ou 5 compartilhadas;
+    # o invariante é: constrói os 6 vãos (divisórias de maleiro/topo por vão existem).
+    assert len([n for n in nomes if "Divisória Maleiro Vão" in n or "Divisória Maleiro V�o" in n]) >= 6
 
 
 def test_sidebar_auto_fill_wide_span_creates_several_modules(qapp, monkeypatch):

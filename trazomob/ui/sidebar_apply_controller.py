@@ -170,19 +170,7 @@ class SidebarApplyMixin:
             if hasattr(self, "sp_dist_regua_canto"):
                 new_params["dist_regua_fechamento_mm"] = float(self.sp_dist_regua_canto.value())
 
-        if tipo == "armario_maleiro_tamponado":
-            if hasattr(self, "sp_num_caixas"):
-                n_cx = int(self.sp_num_caixas.value())
-                new_params["num_caixas"] = n_cx
-                new_params["num_portas"] = n_cx
-            if hasattr(self, "cb_modo_caixaria"):
-                new_params["modo_caixaria"] = str(self.cb_modo_caixaria.currentData() or "isoladas")
-            if hasattr(self, "chk_ocultar_portas"):
-                new_params["ocultar_portas"] = bool(self.chk_ocultar_portas.isChecked())
-            if hasattr(self, "cb_tamp_esq"):
-                new_params["tipo_tamponamento_esq"] = str(self.cb_tamp_esq.currentData() or "fechado")
-            if hasattr(self, "cb_tamp_dir"):
-                new_params["tipo_tamponamento_dir"] = str(self.cb_tamp_dir.currentData() or "fechado")
+        # armário de vãos: motor único (WardrobeSpec) — sem caminho legado paralelo.
         if hasattr(self, "cb_esq_lado_abertura") and self.cb_esq_lado_abertura.isVisible():
             new_params["lado_abertura"] = "esquerda" if self.cb_esq_lado_abertura.currentIndex() == 1 else "direita"
         if hasattr(self, "cb_esq_sentido_abertura") and self.cb_esq_sentido_abertura.isVisible():

@@ -635,9 +635,9 @@ class SidebarFitMixin:
             if modulo.num_gavetas > 0:
                 params["num_gavetas"] = int(modulo.num_gavetas)
             if categoria == "armario":
+                # Motor único (WardrobeSpec). Mantemos só dados necessários; a construção
+                # (junções/laterais) fica definida no spec, não por modo_caixaria paralelo.
                 params["num_caixas"] = int(modulo.num_caixas or 2)
-                params["modo_caixaria"] = str(
-                    modulo.modo_caixaria or "unica")
                 params["num_portas"] = int(modulo.num_portas or 2)
                 alturas_armario.append(float(params.get("altura", 0.0) or 0.0))
                 if modulo.interiores:

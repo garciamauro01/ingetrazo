@@ -23,10 +23,14 @@ class SidebarWardrobeMixin:
     """Edition of the run wardrobe spec from the sidebar."""
 
     def _is_run_wardrobe(self, params: dict | None = None) -> bool:
-        """Whether the current module is built by the continuous builder."""
+        """Whether the module uses the continuous wardrobe engine.
+
+        Legacy ``armario_maleiro_tamponado`` is included because it is migrated
+        to the single run builder (no parallel engine / no parallel UI).
+        """
         data = params if isinstance(params, dict) else {}
         tipo = str(data.get("tipo") or "").lower()
-        return tipo == RUN_BUILDER_TYPE
+        return tipo in (RUN_BUILDER_TYPE, "wardrobe_run", "armario_maleiro_tamponado")
 
     def _prepare_run_dimension_limits(self, mod, params: dict | None = None) -> None:
         """Allows the width/height spin boxes to hold runs wider than one sheet.

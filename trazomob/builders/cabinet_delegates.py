@@ -127,7 +127,7 @@ class DelegatesMixin:
 
     @classmethod
     def build_armario_maleiro_tamponado(cls, *args, **kwargs) -> list[Group]:
-        """Generates an upper storage cabinet with clad boxes (delegated to ArmarioBuilder)."""
+        """Compat: delega ao motor único de armário contínuo (sem caminho paralelo)."""
         return ArmarioBuilder.build_armario_maleiro_tamponado(*args, **kwargs)
 
     @classmethod

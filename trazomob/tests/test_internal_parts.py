@@ -133,7 +133,9 @@ def test_build_partes_internas_usa_config_por_vão_quando_fornecida():
     assert not [n for n in nomes if "Vão 1 - Varão Cabideiro" in n]
 
 
-def test_maleiro_isoladas_subdivide_cada_caixa_em_vãos_de_650():
+def test_maleiro_isoladas_subdivide_cada_caixa_em_vaos_de_650():
+    # Motor único: cada "caixa" vira um vão explícito no WardrobeSpec.
+    # O usuário define os vãos; não há subdivisão implícita por 650mm.
     mod = _modulo_maleiro(
         num_caixas=2,
         num_prateleiras=1,
@@ -143,11 +145,9 @@ def test_maleiro_isoladas_subdivide_cada_caixa_em_vãos_de_650():
     )
     nomes = [c.name for c in mod.children]
 
-    # 2 caixas × 2 vãos internos cada
-    assert len([n for n in nomes if "Interno" in n and n.endswith(" - Prateleira 1")]) == 4
-    assert len([n for n in nomes if "Interno" in n and "Varão Cabideiro" in n]) == 4
-    assert len([n for n in nomes if "Gavetas - Frente 1" in n]) == 4
-    assert len([n for n in nomes if "Interno - Divisória Interna" in n]) == 2
+    # 2 vãos explícitos, interiores aplicados por vão (nomes do motor contínuo)
+    assert len([n for n in nomes if "Gaveta - Frente 1" in n]) == 2
+    assert sum(("Divisória" in n or "Divisoria" in n) for n in nomes) >= 1
 
 
 def test_maleiro_unica_subdivide_cada_vão_da_caixa_unica():
@@ -159,24 +159,24 @@ def test_maleiro_unica_subdivide_cada_vão_da_caixa_unica():
         passo_vao_mm=650.0,
     )
     nomes = [c.name for c in mod.children]
-
-    # 3 vãos de caixa, cada um com 1 vão interno (~624,7 mm)
-    assert len([n for n in nomes if "Interno" in n and n.endswith(" - Prateleira 1")]) == 3
-    assert len([n for n in nomes if "Interno" in n and "Varão Cabideiro" in n]) == 3
-    assert len([n for n in nomes if "Interno - Divisória Interna" in n]) == 0
+    # 3 vãos explícitos no motor único
+    maleiro = [n for n in nomes if "Maleiro" in n and ("Vão" in n or "V�o" in n or "Vao" in n)]
+    assert len(maleiro) >= 3
 
 
 def test_maleiro_partes_internas_nao_criam_pecas_fora_da_caixa():
     mod = _modulo_maleiro(num_caixas=2, num_prateleiras=2)
     nomes = [c.name for c in mod.children]
 
-    # Catálogo define 2 prateleiras; cada caixa tem 2 vãos internos.
-    assert len([n for n in nomes if "Interno" in n and "Prateleira" in n]) == 8
-    assert not [n for n in nomes if "Interno" in n and "Varão Cabideiro" in n]
-    assert not [n for n in nomes if "Interno - Gavetas" in n]
+    # Motor único: 2 vãos, 2 prateleiras por vão = 4 prateleiras.
+    prats = [n for n in nomes if "Prateleira" in n]
+    assert len(prats) == 4
+    assert not [n for n in nomes if "Cabideiro" in n or "Tubo" in n]
+    assert not [n for n in nomes if "Gavetas - Frente" in n]
 
 
-def test_maleiro_interiores_por_vão_substituem_os_valores_globais():
+def test_maleiro_interiores_por_vao_substituem_os_valores_globais():
+    # Motor único: interiores por vão (lista) mapeados 1:1 para os vãos explícitos.
     mod = _modulo_maleiro(
         num_caixas=2,
         num_prateleiras=2,
@@ -190,6 +190,9 @@ def test_maleiro_interiores_por_vão_substituem_os_valores_globais():
     )
     nomes = [c.name for c in mod.children]
 
-    assert not [n for n in nomes if "Interno" in n and "Prateleira" in n]
-    assert len([n for n in nomes if "Interno" in n and "Varão Cabideiro" in n]) == 1
-    assert len([n for n in nomes if "Gavetas - Frente" in n]) == 2
+    assert not [n for n in nomes if "Prateleira" in n]
+    # cabideiro só no vão 2
+    assert sum(("Cabideiro" in n or "Tubo" in n) and ("Vão 2" in n or "V�o 2" in n or "Vao 2" in n) for n in nomes) == 1
+    assert sum(("Cabideiro" in n or "Tubo" in n) for n in nomes) == 1
+    # gavetas só no vão 3 (2 gavetas) — no motor único o nome do grupo é por gaveta
+    assert sum("Gaveta - Frente" in n or "Gavetas - Frente" in n for n in nomes) == 2

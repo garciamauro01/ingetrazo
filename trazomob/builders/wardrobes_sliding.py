@@ -16,7 +16,6 @@ from .internal_parts import (
     PASSO_VAO_PADRAO_MM,
     InternalPartsBuilder,
     calcular_vaos_internos,
-    planejar_vaos_maleiro,
 )
 from .wardrobes import _chapa, _chapa_porta
 
@@ -334,6 +333,11 @@ class WardrobesSlidingMixin:
         return groups
 
     @classmethod
+    def build_wardrobe_run(cls, *args, **kwargs):
+        from .cabinet import CabinetBuilder
+        return CabinetBuilder.build_wardrobe_run(*args, **kwargs)
+
+    @classmethod
     def build_armario_maleiro_tamponado(
         cls,
         largura_mm: float,
@@ -359,7 +363,7 @@ class WardrobesSlidingMixin:
         cabideiro: bool = False,
         num_portas: int | None = None,
         ocultar_portas: bool = False,
-        passo_vao_mm: float = PASSO_VAO_PADRAO_MM,
+        passo_vao_mm: float = 650.0,
         material: str = "MDF Branco TX 15mm",
         material_tamponamento: str | None = None,
         tipo_fundo: str = "rasgo",
@@ -369,370 +373,67 @@ class WardrobesSlidingMixin:
         mat_ctx: ModuloMaterialContext | None = None,
         interiores: list[dict] | None = None,
     ) -> list[Group]:
-        """Gera um armário completo com base de rodapé fechado estruturado,
+        """Compatibilidade: delega ao motor único de armário contínuo (WardrobeSpec).
 
-        caixaria modular com divisórias de maleiro (isoladas ou única),
-        tamponamento lateral de 18mm até o chão e recuo frontal de 70mm
-        para posterior encaixe de portas de correr. Cada caixa recebe partes
-        internas (prateleiras, divisórias, gavetas, cabideiro) subdivididas
-        em vãos de no máximo ``passo_vao_mm`` (650 mm por padrão).
+        Mantido apenas para compatibilidade de API; não é um caminho paralelo.
         """
-        from .cabinet_caixa import CaixaMixin
-        from .parts import CustomPartsBuilder
+        from ..domain.wardrobe import WardrobeSpec
 
-        ox, oy, oz = offset
-        L = largura_mm / 1000.0
-        A = altura_mm / 1000.0
-        P = prof_mm / 1000.0
-        E = esp_mm / 1000.0
-        E_tamp = esp_tamponamento_mm / 1000.0
-        R = rodape_mm / 1000.0
-        recuo_correr = recuo_portas_correr_mm / 1000.0
-
-        mat_tamp = material_tamponamento or material
-        cor = cls.get_material_color(material)
-        cor_tamp = cls.get_material_color(mat_tamp)
-
-        groups: list[Group] = []
-
-        n_caixas = max(2, int(num_caixas))
-        is_isoladas = (str(modo_caixaria).lower() != "unica")
-
-        # Ordem dos vãos internos: a mesma usada pela sidebar para editar o conteúdo.
-        descritores_vaos = planejar_vaos_maleiro(
-            largura_mm=largura_mm,
-            esp_mm=esp_mm,
-            esp_tamponamento_mm=esp_tamponamento_mm,
-            num_caixas=n_caixas,
-            modo_caixaria=modo_caixaria,
-            passo_vao_mm=passo_vao_mm,
+        params = {
+            "tipo": "armario_maleiro_tamponado",
+            "largura": float(largura_mm),
+            "altura": float(altura_mm),
+            "profundidade": float(prof_mm),
+            "num_caixas": int(num_caixas),
+            "modo_caixaria": str(modo_caixaria),
+            "espessura": float(esp_mm),
+            "esp_tamponamento_mm": float(esp_tamponamento_mm),
+            "tipo_tamponamento_esq": str(tipo_tamponamento_esq),
+            "tipo_tamponamento_dir": str(tipo_tamponamento_dir),
+            "larg_regua_tamponamento_mm": float(larg_regua_tamponamento_mm),
+            "recuo_portas_correr_mm": float(recuo_portas_correr_mm),
+            "rodape": float(rodape_mm),
+            "recuo_rodape_mm": float(recuo_rodape_mm),
+            "alt_maleiro_mm": float(alt_maleiro_mm),
+            "num_prateleiras": int(num_prateleiras),
+            "num_gavetas_por_caixa": int(num_gavetas_por_caixa),
+            "alt_gaveteiro_mm": float(alt_gaveteiro_mm),
+            "alinhamento_gaveteiro": str(alinhamento_gaveteiro),
+            "largura_gaveteiro_mm": float(largura_gaveteiro_mm),
+            "afastamento_gaveteiro": str(afastamento_gaveteiro),
+            "cabideiro": bool(cabideiro),
+            "num_portas": num_portas,
+            "ocultar_portas": bool(ocultar_portas),
+            "passo_vao_mm": float(passo_vao_mm),
+            "material": str(material),
+            "material_tamponamento": material_tamponamento,
+            "tipo_fundo": str(tipo_fundo),
+            "esp_fundo_mm": float(esp_fundo_mm),
+            "recuo_fundo_mm": float(recuo_fundo_mm),
+        }
+        if interiores is not None:
+            params["interiores"] = interiores
+        spec = WardrobeSpec.from_module_params(params)
+        spec.width_mm = float(largura_mm)
+        spec.height_mm = float(altura_mm)
+        spec.depth_mm = float(prof_mm)
+        spec.plinth_mm = float(rodape_mm)
+        return cls.build_wardrobe_run(
+            spec,
+            esp_mm=float(esp_mm),
+            rodape_mm=float(rodape_mm),
+            recuo_rodape_mm=float(recuo_rodape_mm),
+            passo_vao_mm=float(passo_vao_mm),
+            material=str(material),
+            material_frentes=None,
+            material_tamponamento=material_tamponamento,
+            tipo_fundo=str(tipo_fundo),
+            esp_fundo_mm=float(esp_fundo_mm),
+            recuo_fundo_mm=float(recuo_fundo_mm),
+            offset=offset,
+            mat_ctx=mat_ctx,
+            ocultar_portas=bool(ocultar_portas),
         )
-
-        # Configurações de interior na ordem global dos vãos internos: cada
-        # caixa/vão é subdividido em vãos de até ``passo_vao_mm`` e a lista
-        # ``interiores`` segue essa mesma ordem (ver ``planejar_vaos_maleiro``).
-        configs_por_caixa: list[list[dict] | None] = []
-        cursor_cfg = 0
-        for caixa_idx in range(1, n_caixas + 1):
-            n_sub = max(1, sum(1 for d in descritores_vaos if d["caixa"] == caixa_idx))
-            configs_por_caixa.append(
-                interiores[cursor_cfg:cursor_cfg + n_sub] if interiores else None
-            )
-            cursor_cfg += n_sub
-
-        # 1. Tamponamentos Laterais (Esq e Dir)
-        # "fechado": chapa inteira cobrindo toda a profundidade P;
-        # "regua": apenas régua frontal de acabamento (larg_regua_tamponamento_mm).
-        prof_regua_tamp = min(P, max(0.03, larg_regua_tamponamento_mm / 1000.0))
-        prof_tamp_esq = prof_regua_tamp if str(tipo_tamponamento_esq or "fechado").strip().lower() == "regua" else P
-        prof_tamp_dir = prof_regua_tamp if str(tipo_tamponamento_dir or "fechado").strip().lower() == "regua" else P
-
-        groups.append(_chapa(
-            "Armário - Tamponamento Lateral Esquerdo",
-            (ox, oy, oz),
-            (E_tamp, prof_tamp_esq, A),
-            mat_tamp,
-            fita_c1=True, fita_c2=True, fita_l1=True, fita_l2=True,
-            color=cor_tamp
-        ))
-
-        groups.append(_chapa(
-            "Armário - Tamponamento Lateral Direito",
-            (ox + L - E_tamp, oy, oz),
-            (E_tamp, prof_tamp_dir, A),
-            mat_tamp,
-            fita_c1=True, fita_c2=True, fita_l1=True, fita_l2=True,
-            color=cor_tamp
-        ))
-
-        # Largura interna entre tamponamentos
-        larg_util_total = max(0.1, L - 2 * E_tamp)
-        x_base_util = ox + E_tamp
-
-        # Continuous rails (toe kick and finishing stretchers) must never be
-        # longer than a sheet, so they are built in equal segments.
-        max_seg_m = min(larg_util_total, MAX_BOARD_LENGTH_MM / 1000.0)
-        n_seg = max(1, math.ceil(larg_util_total / max_seg_m - 1e-9))
-        seg_m = larg_util_total / n_seg
-
-        # 2. Base de Rodapé Fechado Estruturado
-        # Apoia-se no chão entre os tamponamentos, com altura R e profundidade total P.
-        # Possui frente recuada, laterais em pé, travessa de fundo em pé,
-        # réguas deitadas no topo e intermediárias abaixo das deitadas.
-        if R > 0.02:
-            for s in range(n_seg):
-                sub_rodape = CustomPartsBuilder.build_rodape_fechado(
-                    largura_mm=seg_m * 1000.0,
-                    altura_mm=R * 1000.0,
-                    prof_mm=P * 1000.0,
-                    esp_mm=esp_mm,
-                    larg_travessa_topo_mm=70.0,
-                    recuo_frontal_mm=recuo_rodape_mm,
-                    material=material,
-                    offset=(x_base_util + s * seg_m, oy, oz)
-                )
-                groups.extend(sub_rodape)
-
-        # 3. Travessas Deitadas de Acabamento e Fechamento (plano XY, espessura em Z)
-        # Largura padrão da régua/travessa: 70 mm
-        larg_trav_acab = min(0.070, P * 0.3)
-        parte = (lambda s: f" (Parte {s + 1}/{n_seg})") if n_seg > 1 else (lambda s: "")
-
-        # 3.1. Duas travessas deitadas entre o rodapé e as caixas (Z = oz + R):
-        # - Travessa Deitada Inferior Frontal: na face frontal (oy até oy + larg_trav_acab)
-        for s in range(n_seg):
-            groups.append(_chapa(
-                "Armário - Travessa Deitada Inferior Frontal" + parte(s),
-                (x_base_util + s * seg_m, oy, oz + R),
-                (seg_m, larg_trav_acab, E),
-                material, fita_c1=True, fita_c2=False, fita_l1=False, fita_l2=False,
-                color=cor
-            ))
-        # - Travessa Deitada Inferior Traseira: encostada na traseira (oy + P - larg_trav_acab até oy + P)
-        for s in range(n_seg):
-            groups.append(_chapa(
-                "Armário - Travessa Deitada Inferior Traseira" + parte(s),
-                (x_base_util + s * seg_m, oy + P - larg_trav_acab, oz + R),
-                (seg_m, larg_trav_acab, E),
-                material, fita_c1=False, fita_c2=False, fita_l1=False, fita_l2=False,
-                color=cor
-            ))
-
-        # 3.2. Travessa deitada superior de acabamento (plano XY, espessura em Z):
-        # Fica acima da caixaria com largura de pelo menos 100 mm (oy até oy + 100 mm),
-        # posicionada no topo total (Z = oz + A - E), cobrindo o topo frontal entre tamponamentos.
-        larg_trav_sup = max(0.100, larg_trav_acab)
-        for s in range(n_seg):
-            groups.append(_chapa(
-                "Armário - Travessa Deitada Superior Frontal" + parte(s),
-                (x_base_util + s * seg_m, oy, oz + A - E),
-                (seg_m, larg_trav_sup, E),
-                material, fita_c1=True, fita_c2=False, fita_l1=False, fita_l2=False,
-                color=cor
-            ))
-
-        # 4. Caixarias Superiores
-        # As caixas se apoiam sobre as travessas inferiores deitadas (Z = oz + R + E)
-        # e terminam com seu topo imediatamente abaixo da travessa superior (Z = oz + A - E).
-        alt_caixaria = max(0.2, A - R - 2 * E)
-        # Profundidade útil da caixaria: recuada em 70 mm da frente (oy + recuo_correr até oy + P)
-        prof_caixaria = max(0.1, P - recuo_correr)
-        y_caixaria = oy + recuo_correr
-        z_caixaria = oz + R + E
-
-        # Altura livre do maleiro
-        h_maleiro = min(alt_caixaria * 0.4, max(0.25, alt_maleiro_mm / 1000.0))
-
-        if is_isoladas:
-            # ── Modo Caixas Isoladas: Cada caixa tem laterais esquerda e direita próprias ──
-            larg_caixa_indiv = larg_util_total / n_caixas
-            larg_interna_indiv = max(0.05, larg_caixa_indiv - 2 * E)
-            alt_interna_caixa = max(0.05, alt_caixaria - 2 * E)
-            prof_util_fundo = prof_caixaria - CaixaMixin._calc_desconto_traseiro_fundo(tipo_fundo, esp_fundo_mm, recuo_fundo_mm)
-
-            for i in range(n_caixas):
-                cx_ox = x_base_util + i * larg_caixa_indiv
-                prefix = f"Caixa {i + 1}"
-
-                # Base e Topo da caixa individual
-                groups.append(_chapa(
-                    f"{prefix} - Base Inferior",
-                    (cx_ox + E, y_caixaria, z_caixaria),
-                    (larg_interna_indiv, prof_caixaria, E),
-                    material, fita_c1=True, color=cor
-                ))
-                groups.append(_chapa(
-                    f"{prefix} - Topo Superior",
-                    (cx_ox + E, y_caixaria, z_caixaria + alt_caixaria - E),
-                    (larg_interna_indiv, prof_caixaria, E),
-                    material, fita_c1=True, color=cor
-                ))
-
-                # Lateral Esquerda e Direita da caixa individual
-                groups.append(_chapa(
-                    f"{prefix} - Lateral Esquerda",
-                    (cx_ox, y_caixaria, z_caixaria),
-                    (E, prof_caixaria, alt_caixaria),
-                    material, fita_c1=True, color=cor
-                ))
-                groups.append(_chapa(
-                    f"{prefix} - Lateral Direita",
-                    (cx_ox + larg_caixa_indiv - E, y_caixaria, z_caixaria),
-                    (E, prof_caixaria, alt_caixaria),
-                    material, fita_c1=True, color=cor
-                ))
-
-                # Fundo da caixa individual
-                fundo_grp = CaixaMixin.build_fundo_board(
-                    prefixo=prefix,
-                    largura_interna_m=larg_interna_indiv,
-                    altura_interna_m=alt_interna_caixa,
-                    largura_total_m=larg_caixa_indiv,
-                    altura_total_caixa_m=alt_caixaria,
-                    prof_total_m=prof_caixaria,
-                    esp_lateral_m=E,
-                    origin_caixa=(cx_ox, y_caixaria, z_caixaria),
-                    z_interno_base_m=z_caixaria + E,
-                    material_fundo=material,
-                    tipo_fundo=tipo_fundo,
-                    esp_fundo_mm=esp_fundo_mm,
-                    recuo_fundo_mm=recuo_fundo_mm,
-                )
-                if fundo_grp:
-                    groups.append(fundo_grp)
-
-                # Divisória Horizontal do Maleiro individual
-                z_maleiro = z_caixaria + alt_caixaria - E - h_maleiro - E
-                groups.append(_chapa(
-                    f"{prefix} - Divisória Maleiro",
-                    (cx_ox + E, y_caixaria, z_maleiro),
-                    (larg_interna_indiv, prof_util_fundo, E),
-                    material, fita_c1=True, color=cor
-                ))
-
-                # Partes internas abaixo da divisória do maleiro (divisão horizontal).
-                alt_util_inferior = max(0.05, z_maleiro - (z_caixaria + E))
-                groups.extend(cls._build_interior_caixa_maleiro(
-                    prefixo=f"{prefix} - Interno",
-                    x_caixa=cx_ox + E,
-                    y_caixa=y_caixaria,
-                    z_caixa=z_caixaria + E,
-                    larg_caixa_m=larg_interna_indiv,
-                    prof_m=prof_util_fundo,
-                    alt_m=alt_util_inferior,
-                    esp_mm=esp_mm,
-                    material=material,
-                    cor=cor,
-                    passo_vao_mm=passo_vao_mm,
-                    configs=configs_por_caixa[i],
-                    num_gavetas=num_gavetas_por_caixa,
-                    alt_gaveteiro_mm=alt_gaveteiro_mm,
-                    alinhamento_gaveteiro=alinhamento_gaveteiro,
-                    largura_gaveteiro_mm=largura_gaveteiro_mm,
-                    afastamento_gaveteiro=afastamento_gaveteiro,
-                    cabideiro=cabideiro,
-                    num_prateleiras=num_prateleiras,
-                    mat_ctx=mat_ctx,
-                ))
-        else:
-            # ── Modo Caixa Única: Laterais externas e divisórias verticais simples ──
-            larg_interna_total = max(0.05, larg_util_total - 2 * E)
-            alt_interna_total = max(0.05, alt_caixaria - 2 * E)
-            n_divs = n_caixas - 1
-            larg_vao = (larg_interna_total - n_divs * E) / n_caixas
-            prof_util_fundo = prof_caixaria - CaixaMixin._calc_desconto_traseiro_fundo(tipo_fundo, esp_fundo_mm, recuo_fundo_mm)
-
-            # Base inferior e tampo superior contínuos
-            groups.append(_chapa(
-                "Caixa Única - Base Inferior",
-                (x_base_util + E, y_caixaria, z_caixaria),
-                (larg_interna_total, prof_caixaria, E),
-                material, fita_c1=True, color=cor
-            ))
-            groups.append(_chapa(
-                "Caixa Única - Topo Superior",
-                (x_base_util + E, y_caixaria, z_caixaria + alt_caixaria - E),
-                (larg_interna_total, prof_caixaria, E),
-                material, fita_c1=True, color=cor
-            ))
-
-            # Laterais externas da caixa única
-            groups.append(_chapa(
-                "Caixa Única - Lateral Esquerda",
-                (x_base_util, y_caixaria, z_caixaria),
-                (E, prof_caixaria, alt_caixaria),
-                material, fita_c1=True, color=cor
-            ))
-            groups.append(_chapa(
-                "Caixa Única - Lateral Direita",
-                (x_base_util + larg_util_total - E, y_caixaria, z_caixaria),
-                (E, prof_caixaria, alt_caixaria),
-                material, fita_c1=True, color=cor
-            ))
-
-            # Fundo geral
-            fundo_grp = CaixaMixin.build_fundo_board(
-                prefixo="Caixa Única",
-                largura_interna_m=larg_interna_total,
-                altura_interna_m=alt_interna_total,
-                largura_total_m=larg_util_total,
-                altura_total_caixa_m=alt_caixaria,
-                prof_total_m=prof_caixaria,
-                esp_lateral_m=E,
-                origin_caixa=(x_base_util, y_caixaria, z_caixaria),
-                z_interno_base_m=z_caixaria + E,
-                material_fundo=material,
-                tipo_fundo=tipo_fundo,
-                esp_fundo_mm=esp_fundo_mm,
-                recuo_fundo_mm=recuo_fundo_mm,
-            )
-            if fundo_grp:
-                groups.append(fundo_grp)
-
-            # Divisórias verticais simples entre os vãos
-            for d in range(n_divs):
-                x_div = x_base_util + E + (d + 1) * larg_vao + d * E
-                groups.append(_chapa(
-                    f"Caixa Única - Divisória Vertical {d + 1}",
-                    (x_div, y_caixaria, z_caixaria + E),
-                    (E, prof_util_fundo, alt_interna_total),
-                    material, fita_c1=True, color=cor
-                ))
-
-            # Divisórias horizontais de maleiro em cada vão
-            z_maleiro = z_caixaria + alt_caixaria - E - h_maleiro - E
-            alt_util_inferior = max(0.05, z_maleiro - (z_caixaria + E))
-            for v in range(n_caixas):
-                x_vao = x_base_util + E + v * (larg_vao + E)
-                groups.append(_chapa(
-                    f"Caixa Única - Divisória Maleiro Vão {v + 1}",
-                    (x_vao, y_caixaria, z_maleiro),
-                    (larg_vao, prof_util_fundo, E),
-                    material, fita_c1=True, color=cor
-                ))
-
-                # Partes internas abaixo da divisória do maleiro (divisão horizontal).
-                groups.extend(cls._build_interior_caixa_maleiro(
-                    prefixo=f"Caixa Única - Vão {v + 1} - Interno",
-                    x_caixa=x_vao,
-                    y_caixa=y_caixaria,
-                    z_caixa=z_caixaria + E,
-                    larg_caixa_m=larg_vao,
-                    prof_m=prof_util_fundo,
-                    alt_m=alt_util_inferior,
-                    esp_mm=esp_mm,
-                    material=material,
-                    cor=cor,
-                    passo_vao_mm=passo_vao_mm,
-                    configs=configs_por_caixa[v],
-                    num_gavetas=num_gavetas_por_caixa,
-                    alt_gaveteiro_mm=alt_gaveteiro_mm,
-                    alinhamento_gaveteiro=alinhamento_gaveteiro,
-                    largura_gaveteiro_mm=largura_gaveteiro_mm,
-                    afastamento_gaveteiro=afastamento_gaveteiro,
-                    cabideiro=cabideiro,
-                    num_prateleiras=num_prateleiras,
-                    mat_ctx=mat_ctx,
-                ))
-
-        # 5. Portas de Correr Canônicas (1 a 4 portas) no vão frontal recuado
-        n_portas = n_caixas if num_portas is None else int(num_portas)
-        if not ocultar_portas and n_portas >= 1:
-            n_portas = min(4, n_portas)
-            mat_frentes = mat_ctx.material_frentes if mat_ctx else material
-            groups.extend(CustomPartsBuilder.build_portas_correr_avulsas(
-                largura_mm=larg_util_total * 1000.0,
-                altura_mm=alt_caixaria * 1000.0,
-                prof_mm=recuo_portas_correr_mm,
-                num_portas=n_portas,
-                esp_mm=esp_mm,
-                material=mat_frentes,
-                material_fita=(mat_ctx.material_fita_caixa if mat_ctx else None),
-                offset=(x_base_util, oy, z_caixaria),
-                mat_ctx=mat_ctx,
-            ))
-
-        return groups
 
     @classmethod
     def _build_interior_caixa_maleiro(

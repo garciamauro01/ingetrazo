@@ -1163,39 +1163,45 @@ def _build_rodape_fechado(cls, params: dict[str, Any], ctx: dict[str, Any]) -> t
 
 @register_module_builder("armario_maleiro_tamponado")
 def _build_armario_maleiro_tamponado(cls, params: dict[str, Any], ctx: dict[str, Any]) -> tuple[list[Group], str]:
+    """Compatibilidade: armário maleiro legado migrado para o motor único (corrida contínua).
+
+    O spec é a fonte da verdade; os parâmetros legados são convertidos uma vez
+    e o módulo passa a ser construído pelo builder contínuo.
+    """
+    from ..domain.wardrobe import WardrobeSpec
+
     L, A, P = ctx["L_mm"], ctx["A_mm"], ctx["P_mm"]
-    n_caixas = int(params.get("num_caixas", params.get("num_vaos", 2)))
-    modo_caixaria = str(params.get("modo_caixaria", "isoladas"))
-    name = f"Armário Maleiro Tamponado {n_caixas} Caixas {int(L)}x{int(A)}x{int(P)}"
-    pieces = cls.build_armario_maleiro_tamponado(
-        largura_mm=L,
-        altura_mm=A,
-        prof_mm=P,
-        num_caixas=n_caixas,
-        modo_caixaria=modo_caixaria,
+    spec = WardrobeSpec.from_module_params(params)
+    spec.width_mm = float(L)
+    spec.height_mm = float(A)
+    spec.depth_mm = float(P)
+    spec.plinth_mm = float(ctx["rodape_mm"])
+
+    data = spec.to_dict()
+    params["wardrobe"] = data
+    params["wardrobe_spec"] = data
+    params["tipo"] = "armario_continuo"
+
+    name = f"Armário Contínuo {len(spec.bays)} Vãos {int(L)}x{int(A)}x{int(P)}"
+    pieces = cls.build_wardrobe_run(
+        spec,
         esp_mm=ctx["esp_mm"],
-        esp_tamponamento_mm=float(params.get("esp_tamponamento_mm", 18.0)),
-        tipo_tamponamento_esq=str(params.get("tipo_tamponamento_esq", "fechado")),
-        tipo_tamponamento_dir=str(params.get("tipo_tamponamento_dir", "fechado")),
-        larg_regua_tamponamento_mm=float(params.get("larg_regua_tamponamento_mm", 100.0)),
-        recuo_portas_correr_mm=float(params.get("recuo_portas_correr_mm", 70.0)),
         rodape_mm=ctx["rodape_mm"],
         recuo_rodape_mm=float(params.get("recuo_rodape_mm", 30.0)),
-        alt_maleiro_mm=float(params.get("alt_maleiro_mm", 400.0)),
-        num_prateleiras=int(params.get("num_prateleiras", 0)),
-        num_gavetas_por_caixa=int(params.get("num_gavetas_por_caixa", 0)),
-        cabideiro=bool(params.get("cabideiro", False)),
-        num_portas=(int(params["num_portas"]) if params.get("num_portas") is not None else None),
-        ocultar_portas=bool(params.get("ocultar_portas", False)),
         passo_vao_mm=float(params.get("passo_vao_mm", 650.0)),
-        interiores=params.get("interiores"),
         material=ctx["material"],
-        material_tamponamento=params.get("material_tamponamento") or ctx["material"],
+        material_frentes=ctx["material_frentes"],
+        material_tamponamento=params.get("material_tamponamento"),
         tipo_fundo=ctx["fundo_kwargs"].get("tipo_fundo", "rasgo"),
         esp_fundo_mm=ctx["fundo_kwargs"].get("esp_fundo_mm", 6.0),
         recuo_fundo_mm=ctx["fundo_kwargs"].get("recuo_fundo_mm", 10.0),
         offset=ctx["offset"],
         mat_ctx=ctx.get("mat_ctx"),
+        ocultar_portas=bool(params.get("ocultar_portas", False)),
+        puxador_tipo=ctx["pux_kw"]["puxador_tipo"],
+        puxador_cor=ctx["pux_kw"]["puxador_cor"],
+        puxador_pos=ctx["pux_kw"]["puxador_pos"],
+        perfil_modelo=ctx["pux_kw"]["perfil_modelo"],
     )
     return pieces, name
 
